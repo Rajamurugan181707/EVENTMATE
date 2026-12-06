@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="48%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded App Icon Container -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)"/>
+  <rect x="7" y="7" width="114" height="114" rx="25" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+
+  <!-- Stylized 'E' built from Ramanujan Ferrers Partition Blocks (3 + 2 + 3 -> E with distinct color accent) -->
+  <!-- Top row: 3 partition blocks -->
+  <rect x="24" y="26" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="52" y="26" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="80" y="26" width="24" height="18" rx="6" fill="#DDD6FE"/>
+
+  <!-- Middle row: 2 partition blocks -->
+  <rect x="24" y="55" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="52" y="55" width="34" height="18" rx="6" fill="#C4B5FD"/>
+
+  <!-- Bottom row: 2 partition blocks + emerald spark -->
+  <rect x="24" y="84" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="52" y="84" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="80" y="84" width="24" height="18" rx="6" fill="url(#accentGrad)"/>
+</svg>

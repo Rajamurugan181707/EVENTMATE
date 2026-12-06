@@ -30,6 +30,7 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     session,
     url_for,
 )
@@ -178,6 +179,14 @@ def create_app(config_object: Any = Config) -> Flask:
     # ------------------------------------------------------------------
     # PUBLIC & AUTHENTICATION ROUTES
     # ------------------------------------------------------------------
+
+    @app.route("/favicon.ico")
+    def favicon() -> Response:
+        return send_from_directory(
+            os.path.join(app.root_path, "static", "images"),
+            "favicon.ico",
+            mimetype="image/vnd.microsoft.icon",
+        )
 
     @app.route("/")
     def index() -> str:

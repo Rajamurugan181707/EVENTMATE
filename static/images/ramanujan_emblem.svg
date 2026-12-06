@@ -1,17 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <linearGradient id="emGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#7C3AED"/>
-      <stop offset="100%" stop-color="#1E1B4B"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="48%" stop-color="#6D28D9"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
     </linearGradient>
   </defs>
-  <rect x="6" y="6" width="108" height="108" rx="24" fill="url(#emGrad)"/>
-  <!-- Ferrers diagram for p(5): 3 + 2 visual dots -->
-  <circle cx="34" cy="36" r="7" fill="#FFFFFF"/>
-  <circle cx="54" cy="36" r="7" fill="#FFFFFF"/>
-  <circle cx="74" cy="36" r="7" fill="#DDD6FE"/>
-  <circle cx="34" cy="56" r="7" fill="#A78BFA"/>
-  <circle cx="54" cy="56" r="7" fill="#A78BFA"/>
-  <circle cx="34" cy="76" r="7" fill="#34D399"/>
-  <text x="86" y="88" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="30" fill="#FFFFFF" text-anchor="middle">p(n)</text>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bgGrad)"/>
+  <rect x="7" y="7" width="114" height="114" rx="25" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <rect x="24" y="26" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="52" y="26" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="80" y="26" width="24" height="18" rx="6" fill="#DDD6FE"/>
+  <rect x="24" y="55" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="52" y="55" width="34" height="18" rx="6" fill="#C4B5FD"/>
+  <rect x="24" y="84" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="52" y="84" width="22" height="18" rx="6" fill="#FFFFFF"/>
+  <rect x="80" y="84" width="24" height="18" rx="6" fill="url(#accentGrad)"/>
 </svg>
