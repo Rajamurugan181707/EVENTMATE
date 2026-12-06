@@ -2,9 +2,10 @@
 ### Ramanujan Integer Partition-Based College Event Management System
 > **"Plan Smart. Divide Better. Celebrate Together."**
 
-- **Live Website:** https://eventmate-production-b169a123.up.railway.app
-- **Teacher Portal (Full Access):** https://eventmate-production-b169a123.up.railway.app/login/teacher
-- **Student Portal (Limited Access):** https://eventmate-production-b169a123.up.railway.app/login/student
+- **Permanent Live Website (Render — Free Forever):** https://eventmate-ft8v.onrender.com
+- **Teacher Portal (Full Access):** https://eventmate-ft8v.onrender.com/login/teacher
+- **Student Portal (Limited Access):** https://eventmate-ft8v.onrender.com/login/student
+- **Mirror (Railway):** https://eventmate-production-b169a123.up.railway.app
 
 EVENTMATE is a full-stack Flask + SQLite web application built for college event planning and mathematics-based hackathon demonstrations. Its core identity is applying **Srinivasa Ramanujan's Integer Partition Function $p(n)$** and **constrained integer partitioning** to solve real campus event allocation problems: budgets, volunteer squads, and task workloads.
 
