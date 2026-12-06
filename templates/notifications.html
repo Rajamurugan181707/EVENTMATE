@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Notification Center — EVENTMATE{% endblock %}
+{% block page_heading %}Notification Center{% endblock %}
+{% block page_subheading %}Event alerts, team assignments, and campus broadcasts{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="em-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Your Notifications ({{ notifications|length }})</h6>
+        <form method="POST" action="{{ url_for('notifications_page') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <input type="hidden" name="action" value="mark_all" />
+          <button type="submit" class="btn btn-sm btn-outline-primary rounded-3">Mark All Read</button>
+        </form>
+      </div>
+
+      {% for n in notifications %}
+      <div class="border rounded-3 p-3 mb-2 {% if not n.is_read %}border-primary bg-light{% endif %}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div>
+            <span class="badge text-bg-{{ n.notif_type if n.notif_type in ('success','warning','danger','info') else 'primary' }} me-1">{{ n.notif_type|upper }}</span>
+            <strong class="small">{{ n.title }}</strong>
+            {% if not n.is_read %}<span class="badge badge-purple ms-1">NEW</span>{% endif %}
+            <p class="small text-muted mb-1 mt-1">{{ n.message }}</p>
+            <div class="text-muted" style="font-size:0.72rem;">{{ n.created_at }}</div>
+          </div>
+          {% if not n.is_read %}
+          <form method="POST" action="{{ url_for('notifications_page') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="action" value="mark_one" />
+            <input type="hidden" name="notif_id" value="{{ n.id }}" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark Read</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">You have no notifications yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if is_teacher %}
+  <div class="col-lg-4">
+    <div class="em-card p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-megaphone-fill text-primary me-2"></i>Broadcast Announcement</h6>
+      <form method="POST" action="{{ url_for('notifications_page') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <input type="hidden" name="action" value="broadcast" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Title *</label>
+          <input type="text" name="title" class="form-control" placeholder="e.g., Symposium Briefing at 4 PM" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Message *</label>
+          <textarea name="message" rows="3" class="form-control" required></textarea>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Audience</label>
+            <select name="role_filter" class="form-select">
+              <option value="all">All Users</option>
+              <option value="student">Students Only</option>
+              <option value="teacher">Teachers Only</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Type</label>
+            <select name="notif_type" class="form-select">
+              <option value="info">Info</option>
+              <option value="success">Success</option>
+              <option value="warning">Warning</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-purple w-100">Send Announcement</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

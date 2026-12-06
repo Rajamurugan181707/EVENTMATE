@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Discover Ramanujan's Mathematics — EVENTMATE{% endblock %}
+{% block page_heading %}Discover Ramanujan's Mathematics{% endblock %}
+{% block page_subheading %}From Kumbakonam to Cambridge: Integer Partitions p(n), Generating Functions &amp; Real Event Planning{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="em-hero p-4 p-lg-5 mb-4">
+  <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+    <div class="col-lg-8">
+      <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill mb-2">Mathematical Foundation of EVENTMATE</span>
+      <h2 class="fw-800 mb-3">Srinivasa Ramanujan (1887–1920) &amp; The Partition Function p(n)</h2>
+      <p class="mb-0 text-white-50">
+        Born in Erode and raised in Kumbakonam, Tamil Nadu, Srinivasa Ramanujan revolutionized number theory through astonishing discoveries about <strong class="text-white">integer partitions</strong> — the fundamental question of how many ways a positive integer can be written as a sum of positive integers.
+      </p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+      <div class="bg-white bg-opacity-10 rounded-4 p-3 d-inline-block text-start">
+        <div class="small text-white-50">Hardy–Ramanujan Taxicab Number</div>
+        <div class="display-6 fw-bold font-mono-math">1729</div>
+        <div class="small font-mono-math">1³ + 12³ = 9³ + 10³</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Core Mathematical Definitions -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-1-circle-fill text-primary me-2"></i>Definition of Integer Partition p(n)</h5>
+      <p class="small text-muted">
+        An <strong>integer partition</strong> of a positive integer <em>n</em> is a way of writing <em>n</em> as a sum of positive integers, where the <strong>order of summands does not matter</strong> (so 3 + 2 and 2 + 3 are the same partition).
+      </p>
+      <div class="math-formula-box font-mono-math small mb-3">
+        <div><strong>p(n)</strong> = Number of unordered positive integer sums equal to n</div>
+        <div class="mt-2 text-primary">p(1)=1, p(2)=2, p(3)=3, p(4)=5, p(5)=7, p(10)=42, p(100)=190,569,292</div>
+      </div>
+      <h6 class="fw-bold small">Euler's Generating Function</h6>
+      <div class="math-formula-box font-mono-math small">
+        1 / [(1 &minus; x)(1 &minus; x²)(1 &minus; x³)&hellip;] = &Sigma;<sub>n=0</sub><sup>&infin;</sup> p(n) x<sup>n</sup>
+      </div>
+      <p class="small text-muted mt-2 mb-0">
+        Expanding each factor 1/(1 &minus; x<sup>k</sup>) = 1 + x<sup>k</sup> + x<sup>2k</sup> + &hellip; counts how many times part <em>k</em> is chosen in a sum totaling <em>n</em>.
+      </p>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-2-circle-fill text-success me-2"></i>Ramanujan's Breakthroughs</h5>
+      <p class="small text-muted">
+        Working with G. H. Hardy at Cambridge (1918), Ramanujan derived an asymptotic formula estimating p(n) with astonishing precision:
+      </p>
+      <div class="math-formula-box font-mono-math small mb-3">
+        p(n) &sim; (1 / (4n&radic;3)) &middot; exp(&pi; &radic;(2n / 3))
+      </div>
+      <h6 class="fw-bold small">Ramanujan's Three Famous Congruences</h6>
+      <ul class="small text-muted mb-3">
+        <li><span class="font-mono-math fw-bold text-primary">p(5k + 4) &equiv; 0 (mod 5)</span> &mdash; e.g., p(4)=5, p(9)=30, p(14)=135</li>
+        <li><span class="font-mono-math fw-bold text-success">p(7k + 5) &equiv; 0 (mod 7)</span> &mdash; e.g., p(5)=7, p(12)=77, p(19)=490</li>
+        <li><span class="font-mono-math fw-bold" style="color:#7c3aed;">p(11k + 6) &equiv; 0 (mod 11)</span> &mdash; e.g., p(6)=11, p(17)=297</li>
+      </ul>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>n</th><th>Exact p(n)</th><th>Ramanujan Divisibility</th></tr></thead>
+          <tbody>
+            {% for row in congruence_table %}
+            <tr>
+              <td class="font-mono-math fw-bold">{{ row.n }}</td>
+              <td class="font-mono-math">{{ "{:,}".format(row.p_n) }}</td>
+              <td><span class="badge badge-purple">{{ row.rule }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Step-by-Step Worked Examples p(1) through p(5) -->
+<div class="em-card p-4 mb-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-3-circle-fill text-warning me-2"></i>Step-by-Step Verified Examples: p(1) to p(5)</h5>
+  <div class="row g-3">
+    {% for ex in examples %}
+    <div class="col-md-6 col-xl">
+      <div class="border rounded-3 p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge badge-purple font-mono-math fs-6">n = {{ ex.n }}</span>
+          <span class="fw-bold font-mono-math text-primary">p({{ ex.n }}) = {{ ex.p_n }}</span>
+        </div>
+        <ol class="small font-mono-math ps-3 mb-0">
+          {% for p in ex.partitions %}
+          <li>{{ p.expression }}</li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Real-World Event Management Applications + Interactive Mini Calculator -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-4-circle-fill text-primary me-2"></i>Why Integer Partitions Matter in College Event Management</h5>
+      <p class="small text-muted">
+        Not every raw mathematical partition is immediately practical (for example, spending 100% of a ₹5,000 budget on Food and ₹0 on Decoration, or putting 8 volunteers into 8 solo groups of 1). That is why EVENTMATE combines <strong>Ramanujan's exact partition generator</strong> with <strong>real-world operational constraints</strong>:
+      </p>
+      <div class="row g-3 small">
+        <div class="col-md-4">
+          <div class="border rounded-3 p-3 h-100">
+            <div class="fw-bold text-primary mb-1"><i class="bi bi-currency-rupee me-1"></i>Budget Splitting</div>
+            Map ₹5,000 into n=10 units of ₹500. Unrestricted p(10)=42, while constrained 5-category bounds reveal the 7 balanced allocations!
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="border rounded-3 p-3 h-100">
+            <div class="fw-bold text-success mb-1"><i class="bi bi-people me-1"></i>Volunteer Squads</div>
+            For N=8 volunteers, p(8)=22 total splits exist; filtering min-size ≥ 2 surfaces optimal teams like 4+4 or 3+3+2.
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="border rounded-3 p-3 h-100">
+            <div class="fw-bold text-warning mb-1"><i class="bi bi-list-check me-1"></i>Task Workloads</div>
+            Partition T event deliverables across teams while keeping max-min spread small to avoid volunteer burnout.
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 d-flex flex-wrap gap-2">
+        <a href="{{ url_for('budget_page') }}" class="btn btn-sm btn-purple">Try Budget Partitioner</a>
+        <a href="{{ url_for('volunteers_page') }}" class="btn btn-sm btn-navy">Try Volunteer Partitioner</a>
+        <a href="{{ url_for('partition_visualizer') }}" class="btn btn-sm btn-outline-primary rounded-3">Open Full Visualizer</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-2"><i class="bi bi-calculator-fill text-primary me-2"></i>Interactive Ramanujan Calculator</h5>
+      <p class="small text-muted">Test any integer up to n = 100 and check Ramanujan congruences live.</p>
+      <div class="input-group mb-3">
+        <span class="input-group-text font-mono-math fw-bold">n =</span>
+        <input id="ramCalcN" type="number" class="form-control font-mono-math fw-bold" value="12" min="1" max="100" />
+        <button id="ramCalcBtn" type="button" class="btn btn-purple">Calculate</button>
+      </div>
+      <div id="ramCalcOutput" class="math-formula-box small">
+        Enter an integer and click Calculate to inspect exact p(n), Hardy–Ramanujan estimate, and congruence divisibility.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function runRamCalc() {
+  const n = parseInt(document.getElementById("ramCalcN").value, 10);
+  if (isNaN(n) || n < 1 || n > 100) {
+    showToast("Please enter n between 1 and 100.", "warning");
+    return;
+  }
+  try {
+    const data = await eventmatePost("/api/partition/analyze", { n, limit: 15 });
+    const congHtml = data.congruences.length > 0
+      ? data.congruences.map(c => `<div class="text-success fw-semibold mt-2"><i class="bi bi-check-circle-fill me-1"></i>${c.description}</div>`).join("")
+      : `<div class="text-muted mt-2">No mod 5, 7, or 11 Ramanujan congruence applies directly to n = ${n}.</div>`;
+
+    document.getElementById("ramCalcOutput").innerHTML = `
+      <div class="fs-5 fw-bold font-mono-math text-primary">p(${data.n}) = ${data.p_n.toLocaleString()}</div>
+      <div class="mt-1">Hardy–Ramanujan Estimate: <strong class="font-mono-math">${data.hardy_ramanujan_estimate.toLocaleString()}</strong> (${data.asymptotic_error_pct}% diff)</div>
+      ${congHtml}
+      <div class="mt-2 text-muted">Sample Partitions: <span class="font-mono-math">${data.partitions.slice(0, 6).map(p => p.expression).join(" | ")}</span></div>
+    `;
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("ramCalcBtn").addEventListener("click", runRamCalc);
+  runRamCalc();
+});
+</script>
+{% endblock %}

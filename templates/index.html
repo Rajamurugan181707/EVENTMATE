@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}EVENTMATE — Plan Smart. Divide Better. Celebrate Together.{% endblock %}
+{% block page_heading %}Welcome to EVENTMATE{% endblock %}
+{% block page_subheading %}Plan Smart. Divide Better. Celebrate Together.{% endblock %}
+
+{% block content %}
+<!-- Hero Section with Live Interactive Ramanujan p(n) Demo -->
+<section class="em-hero p-4 p-lg-5 mb-4">
+  <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+    <div class="col-lg-7">
+      <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill mb-3">
+        <i class="bi bi-stars me-1"></i> Powered by Srinivasa Ramanujan's Integer Partition Function p(n)
+      </span>
+      <h1 class="display-5 fw-800 mb-3" style="font-weight: 800; line-height: 1.12;">
+        Plan Smart. Divide Better.<br />Celebrate Together.
+      </h1>
+      <p class="lead text-white-50 mb-4">
+        EVENTMATE transforms college event management with exact discrete mathematics — explore all mathematically valid ways to divide event budgets, volunteer teams, and task workloads using constrained integer partitions.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        {% if not current_user %}
+        <a href="{{ url_for('teacher_login') }}" class="btn btn-light text-dark fw-bold px-4 py-2 rounded-3">
+          <i class="bi bi-shield-lock-fill me-1 text-primary"></i> Teacher Portal (Full Access)
+        </a>
+        <a href="{{ url_for('student_login') }}" class="btn btn-success fw-bold px-4 py-2 rounded-3">
+          <i class="bi bi-person-badge-fill me-1"></i> Student Portal
+        </a>
+        {% elif is_teacher %}
+        <a href="{{ url_for('budget_page') }}" class="btn btn-light text-dark fw-bold px-4 py-2 rounded-3">
+          <i class="bi bi-currency-rupee me-1"></i> Launch Budget Partitioner
+        </a>
+        {% else %}
+        <a href="{{ url_for('events') }}" class="btn btn-light text-dark fw-bold px-4 py-2 rounded-3">
+          <i class="bi bi-calendar-event-fill me-1"></i> Browse College Events
+        </a>
+        {% endif %}
+        <a href="{{ url_for('partition_visualizer') }}" class="btn btn-outline-light fw-semibold px-4 py-2 rounded-3">
+          <i class="bi bi-grid-3x3-gap-fill me-1"></i> Partition Visualizer
+        </a>
+      </div>
+    </div>
+
+    <!-- Live Interactive p(n) Widget on Hero -->
+    <div class="col-lg-5">
+      <div class="bg-white text-dark rounded-4 p-4 shadow-lg">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge badge-purple">LIVE RAMANUJAN ENGINE</span>
+          <span class="small font-mono-math text-muted">1/&prod;(1&minus;x<sup>k</sup>) = &Sigma;p(n)x<sup>n</sup></span>
+        </div>
+        <h5 class="fw-bold mb-2">Try Integer Partition p(n)</h5>
+        <div class="input-group mb-3">
+          <span class="input-group-text fw-bold font-mono-math">n =</span>
+          <input id="heroNInput" type="number" class="form-control font-mono-math fw-bold" value="5" min="1" max="30" />
+          <button id="heroComputeBtn" class="btn btn-purple" type="button">Compute p(n)</button>
+        </div>
+        <div class="d-flex justify-content-between align-items-baseline bg-light rounded-3 px-3 py-2 mb-2">
+          <span class="small text-muted fw-semibold">Exact Partition Count</span>
+          <span id="heroPnResult" class="fs-4 fw-800 font-mono-math text-primary">p(5) = 7</span>
+        </div>
+        <div id="heroPartitionList" class="d-flex flex-wrap gap-1 mb-2" style="max-height: 120px; overflow-y: auto;">
+          {% for item in sample_p5.partitions %}
+          <span class="badge bg-light text-dark border font-mono-math">{{ item.expression }}</span>
+          {% endfor %}
+        </div>
+        <div id="heroCongruenceBox" class="small text-success fw-semibold">
+          <i class="bi bi-check-circle-fill me-1"></i>Ramanujan Congruence: p(5) = 7 &equiv; 0 (mod 7) since 5 = 7(0) + 5!
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Hackathon Priority Feature Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="em-card em-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="em-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-currency-rupee"></i></div>
+        <span class="badge badge-purple">Priority 1</span>
+      </div>
+      <h5 class="fw-bold">Smart Budget Partitioner</h5>
+      <p class="text-muted small mb-3">
+        Convert any event budget (e.g., ₹5,000 across 5 categories) into constrained integer partitions. Filter impractical splits, compare alternatives side-by-side, and save directly to expense tracking.
+      </p>
+      <a href="{{ url_for('budget_page') }}" class="btn btn-sm btn-purple">Explore Budget Partitioner &rarr;</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="em-card em-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="em-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-people-fill"></i></div>
+        <span class="badge badge-purple">Priority 2</span>
+      </div>
+      <h5 class="fw-bold">Volunteer Group Partitioner</h5>
+      <p class="text-muted small mb-3">
+        Divide N student volunteers into practical squads (e.g., 8 = 3+3+2 or 4+4 out of p(8)=22). Automatically form teams and assign volunteers in one click.
+      </p>
+      <a href="{{ url_for('volunteers_page') }}" class="btn btn-sm btn-purple">Partition Volunteers &rarr;</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="em-card em-card-hover p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="em-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-grid-3x3-gap-fill"></i></div>
+        <span class="badge badge-purple">Priority 3</span>
+      </div>
+      <h5 class="fw-bold">Partition Visualizer & Ferrers Diagrams</h5>
+      <p class="text-muted small mb-3">
+        Watch p(n) grow exponentially, inspect interactive Ferrers dot diagrams & conjugates, test Hardy–Ramanujan asymptotics, and verify Ramanujan congruences.
+      </p>
+      <a href="{{ url_for('partition_visualizer') }}" class="btn btn-sm btn-purple">Visualize p(n) &rarr;</a>
+    </div>
+  </div>
+</div>
+
+<!-- Live Campus Stats Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Active Events</div>
+      <div class="em-kpi-value text-primary">{{ stats.total_events }}</div>
+      <div class="small text-muted">{{ stats.upcoming_events }} upcoming</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Registered Students</div>
+      <div class="em-kpi-value text-success">{{ stats.registered_students }}</div>
+      <div class="small text-muted">Across campus events</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Active Volunteers</div>
+      <div class="em-kpi-value" style="color: #7c3aed;">{{ stats.active_volunteers }}</div>
+      <div class="small text-muted">Organized in partitioned teams</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Saved Partitions</div>
+      <div class="em-kpi-value text-warning">{{ stats.saved_partitions }}</div>
+      <div class="small text-muted">₹{{ "{:,}".format(stats.total_budget) }} managed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Upcoming Events Preview -->
+<div class="em-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="fw-bold mb-0">Upcoming College Events</h5>
+      <div class="small text-muted">Planned and resource-partitioned with EVENTMATE</div>
+    </div>
+    <a href="{{ url_for('events') if current_user else url_for('login') }}" class="btn btn-sm btn-outline-primary rounded-3">View All Events</a>
+  </div>
+  <div class="row g-3">
+    {% for ev in upcoming_events %}
+    <div class="col-md-6">
+      <div class="border rounded-3 p-3 h-100 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge badge-purple">{{ ev.category }}</span>
+          <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ ev.event_date }}</span>
+        </div>
+        <h6 class="fw-bold mb-1">{{ ev.title }}</h6>
+        <p class="small text-muted mb-3 flex-grow-1">{{ ev.description[:125] }}{% if ev.description|length > 125 %}...{% endif %}</p>
+        <div class="d-flex justify-content-between align-items-center small border-top pt-2">
+          <span><i class="bi bi-geo-alt me-1 text-primary"></i>{{ ev.venue_name or 'TBA' }}</span>
+          <span class="fw-semibold">Budget: ₹{{ "{:,}".format(ev.available_budget) }}</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("heroComputeBtn");
+  const inp = document.getElementById("heroNInput");
+  if (!btn || !inp) return;
+
+  async function runHeroCalc() {
+    const n = parseInt(inp.value, 10);
+    if (isNaN(n) || n < 1 || n > 30) {
+      showToast("Enter an integer between 1 and 30 for quick hero preview.", "warning");
+      return;
+    }
+    try {
+      const data = await eventmatePost("/api/partition/analyze", { n, limit: 25 });
+      document.getElementById("heroPnResult").textContent = `p(${data.n}) = ${data.p_n.toLocaleString()}`;
+      const list = document.getElementById("heroPartitionList");
+      list.innerHTML = data.partitions
+        .map(p => `<span class="badge bg-light text-dark border font-mono-math">${p.expression}</span>`)
+        .join("") + (data.truncated ? `<span class="badge text-bg-secondary">+${(data.p_n - data.displayed_count).toLocaleString()} more</span>` : "");
+
+      const cBox = document.getElementById("heroCongruenceBox");
+      if (data.congruences.length > 0) {
+        cBox.className = "small text-success fw-semibold";
+        cBox.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>${data.congruences[0].description}`;
+      } else {
+        cBox.className = "small text-muted";
+        cBox.innerHTML = `Hardy–Ramanujan Estimate: <strong>${data.hardy_ramanujan_estimate}</strong> (${data.asymptotic_error_pct}% asymptotic diff).`;
+      }
+    } catch (err) {
+      showToast(err.message, "danger");
+    }
+  }
+
+  btn.addEventListener("click", runHeroCalc);
+  inp.addEventListener("keypress", (e) => { if (e.key === "Enter") runHeroCalc(); });
+});
+</script>
+{% endblock %}

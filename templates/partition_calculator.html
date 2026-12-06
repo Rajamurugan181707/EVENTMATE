@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Constrained Partition Calculator & Comparison — EVENTMATE{% endblock %}
+{% block page_heading %}Constrained Partition Generator & Comparison Studio{% endblock %}
+{% block page_subheading %}Features 5 &amp; 6 &bull; Distinguish unrestricted p(n) from constrained partitions and compare alternatives{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+  <!-- Constrained Partition Generator Inputs -->
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-funnel-fill text-primary me-2"></i>Constrained Partition Generator</h5>
+        <span class="badge badge-purple">Exact DP</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Positive Integer n (1 – 100)</label>
+          <input id="cpN" type="number" class="form-control font-mono-math fw-bold fs-5" value="10" min="1" max="100" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Min Part Size</label>
+          <input id="cpMinPart" type="number" class="form-control font-mono-math" value="1" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Max Part Size</label>
+          <input id="cpMaxPart" type="number" class="form-control font-mono-math" value="5" min="1" placeholder="Any" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Exact # of Parts / Categories</label>
+          <input id="cpNumParts" type="number" class="form-control font-mono-math" value="4" min="1" placeholder="Optional" />
+        </div>
+        <div class="col-6 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input id="cpDistinct" class="form-check-input" type="checkbox" />
+            <label class="form-check-label small fw-semibold" for="cpDistinct">Distinct Parts Only q(n)</label>
+          </div>
+        </div>
+      </div>
+
+      <button id="cpGenerateBtn" type="button" class="btn btn-purple w-100 py-2 mt-3">
+        <i class="bi bi-calculator me-1"></i>Compute Unrestricted vs Constrained
+      </button>
+
+      <!-- Explicit Distinction Card -->
+      <div class="math-formula-box mt-3 small">
+        <div class="row text-center g-2">
+          <div class="col-6">
+            <div class="text-muted">Unrestricted p(n)</div>
+            <div id="cpUnrestrictedVal" class="fs-4 fw-800 font-mono-math text-primary">{{ initial.unrestricted_count }}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Constrained p<sub>C</sub>(n)</div>
+            <div id="cpConstrainedVal" class="fs-4 fw-800 font-mono-math text-success">{{ initial.constrained_count }}</div>
+          </div>
+        </div>
+        <hr class="my-2" />
+        <div id="cpFilterBanner" class="text-muted">
+          Filtered out <strong>{{ initial.filtered_out_count }}</strong> impractical partitions ({{ initial.reduction_percentage }}% reduction).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtered Partitions List with Compare Checkboxes -->
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Filtered Valid Partitions</h5>
+          <div class="small text-muted">Select 2–4 partitions below to launch Side-by-Side Comparison</div>
+        </div>
+        <button id="cpCompareBtn" type="button" class="btn btn-sm btn-navy" disabled>
+          <i class="bi bi-columns-gap me-1"></i>Compare Selected (<span id="cpCompareCount">0</span>)
+        </button>
+      </div>
+      <div id="cpResultsList" style="max-height: 410px; overflow-y: auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURE 6: PARTITION COMPARISON STUDIO -->
+<div class="em-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Partition Comparison Studio</h5>
+      <div class="small text-muted">Compare number of groups, group sizes, expense amounts, percentage share, and pairwise differences</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <label class="small fw-semibold">Unit Multiplier (₹):</label>
+      <input id="cmpUnitMultiplier" type="number" value="500" min="1" step="50" class="form-control form-control-sm font-mono-math" style="width: 100px;" />
+    </div>
+  </div>
+
+  <div id="cmpEmptyHint" class="text-muted small py-3 text-center">
+    Check any 2 to 4 partitions above and click <strong>Compare Selected</strong>, or test a quick sample:
+    <button type="button" class="btn btn-sm btn-outline-primary ms-2 rounded-3" onclick="runSampleComparison()">Load Sample Comparison (10 = 4+3+2+1 vs 3+3+2+2)</button>
+  </div>
+
+  <div id="cmpResultsWrap" class="d-none">
+    <div id="cmpRecommendation" class="alert alert-success py-2 small fw-semibold mb-3"></div>
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div style="height: 280px;"><canvas id="cmpChart"></canvas></div>
+      </div>
+      <div class="col-lg-6">
+        <div id="cmpSummaryTable" class="table-responsive small mb-3"></div>
+        <div id="cmpDiffDetails" class="small"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentConstrained = null;
+let selectedCompare = new Set();
+
+async function runConstrainedCalc() {
+  const payload = {
+    n: parseInt(document.getElementById("cpN").value, 10),
+    min_part: parseInt(document.getElementById("cpMinPart").value, 10) || 1,
+    max_part: document.getElementById("cpMaxPart").value ? parseInt(document.getElementById("cpMaxPart").value, 10) : null,
+    num_parts: document.getElementById("cpNumParts").value ? parseInt(document.getElementById("cpNumParts").value, 10) : null,
+    distinct_only: document.getElementById("cpDistinct").checked,
+  };
+  try {
+    const res = await eventmatePost("/api/partition/constrained", payload);
+    currentConstrained = res;
+    selectedCompare.clear();
+    updateCmpBtn();
+
+    document.getElementById("cpUnrestrictedVal").textContent = res.unrestricted_count.toLocaleString();
+    document.getElementById("cpConstrainedVal").textContent = res.constrained_count.toLocaleString();
+    document.getElementById("cpFilterBanner").innerHTML =
+      `Unrestricted <strong>p(${res.n}) = ${res.unrestricted_count.toLocaleString()}</strong> vs Constrained <strong>p<sub>C</sub>(${res.n}) = ${res.constrained_count.toLocaleString()}</strong>. ` +
+      `Filtered out <strong>${res.filtered_out_count.toLocaleString()}</strong> non-compliant distributions (${res.reduction_percentage}% reduction).`;
+
+    const listEl = document.getElementById("cpResultsList");
+    if (res.detailed_partitions.length === 0) {
+      listEl.innerHTML = `<div class="alert alert-warning small">No integer partitions satisfy all constraints simultaneously. Try relaxing Min/Max part size or Exact # of parts.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = res.detailed_partitions.map((item, idx) => `
+      <div class="border rounded-3 p-2 px-3 mb-2 d-flex align-items-start gap-2">
+        <input type="checkbox" class="form-check-input mt-1" onchange="toggleCmp(${idx}, this)" />
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="font-mono-math fw-bold">${res.n} = ${item.expression}</span>
+            <span class="badge badge-purple">${item.num_parts} part(s)</span>
+          </div>
+          <div class="small text-muted">${item.explanation}</div>
+        </div>
+      </div>
+    `).join("");
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+function toggleCmp(idx, cb) {
+  if (cb.checked) {
+    if (selectedCompare.size >= 4) {
+      cb.checked = false;
+      showToast("Maximum 4 partitions can be compared at once.", "warning");
+      return;
+    }
+    selectedCompare.add(idx);
+  } else {
+    selectedCompare.delete(idx);
+  }
+  updateCmpBtn();
+}
+
+function updateCmpBtn() {
+  document.getElementById("cpCompareCount").textContent = selectedCompare.size;
+  document.getElementById("cpCompareBtn").disabled = selectedCompare.size < 2;
+}
+
+async function executeComparison(partitions, names) {
+  const unit = parseInt(document.getElementById("cmpUnitMultiplier").value, 10) || 1;
+  try {
+    const res = await eventmatePost("/api/partition/compare", {
+      partitions,
+      unit_value: unit,
+      names,
+    });
+    document.getElementById("cmpEmptyHint").classList.add("d-none");
+    document.getElementById("cmpResultsWrap").classList.remove("d-none");
+    document.getElementById("cmpRecommendation").textContent = `Comparison Insight: ${res.most_balanced} has the highest mathematical balance score.`;
+
+    const maxLen = Math.max(...res.options.map(o => o.amounts.length));
+    const labels = Array.from({ length: maxLen }, (_, i) => `Group / Slot ${i + 1}`);
+    const datasets = res.options.map((opt, idx) => ({
+      label: `${opt.name} (${opt.unit_expression})`,
+      data: labels.map((_, i) => opt.amounts[i] || 0),
+      backgroundColor: EMCharts.PALETTE[idx % EMCharts.PALETTE.length],
+      borderRadius: 5,
+    }));
+    EMCharts.renderBarChart("cmpChart", labels, datasets);
+
+    document.getElementById("cmpSummaryTable").innerHTML = `
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Option</th><th>Groups</th><th>Scaled Distribution (×₹${unit})</th><th>Percentages</th><th>Balance</th></tr></thead>
+        <tbody>
+          ${res.options.map(o => `
+            <tr>
+              <td class="fw-bold">${o.name}</td>
+              <td>${o.num_groups}</td>
+              <td class="font-mono-math">${o.amounts.map(a => '₹' + a.toLocaleString("en-IN")).join(' + ')}</td>
+              <td class="font-mono-math">${o.percentages.map(p => p + '%').join(' / ')}</td>
+              <td><span class="badge badge-purple">${o.balance_score}%</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    document.getElementById("cmpDiffDetails").innerHTML = res.differences.map(d => `
+      <div class="border rounded-3 p-2 mb-2">
+        <div class="fw-bold">${d.pair}</div>
+        <div class="text-muted">${d.recommendation} (Spread delta: ${d.spread_diff >= 0 ? '+' : ''}${d.spread_diff}, Group diff: ${d.group_count_diff})</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+function runSampleComparison() {
+  executeComparison([[4, 3, 2, 1], [3, 3, 2, 2], [5, 2, 2, 1]], ["Tiered (4+3+2+1)", "Balanced (3+3+2+2)", "Top-Heavy (5+2+2+1)"]);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("cpGenerateBtn").addEventListener("click", runConstrainedCalc);
+  document.getElementById("cpCompareBtn").addEventListener("click", () => {
+    const chosen = Array.from(selectedCompare).map(i => currentConstrained.detailed_partitions[i]);
+    executeComparison(chosen.map(c => c.parts), chosen.map((c, idx) => `Option ${String.fromCharCode(65 + idx)}`));
+  });
+  runConstrainedCalc();
+});
+</script>
+{% endblock %}

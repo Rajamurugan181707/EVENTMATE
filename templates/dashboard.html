@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}{% if is_teacher %}Teacher Dashboard{% else %}Student Dashboard{% endif %} — EVENTMATE{% endblock %}
+{% block page_heading %}{% if is_teacher %}Teacher Analytics Dashboard{% else %}Student Portal Dashboard{% endif %}{% endblock %}
+{% block page_subheading %}{% if is_teacher %}Full faculty access &bull; Live database statistics &amp; Ramanujan partition analytics{% else %}Limited student access &bull; Your registered events, volunteer teams &amp; assigned tasks{% endif %}{% endblock %}
+
+{% block content %}
+{% if is_teacher %}
+<!-- ==================== TEACHER FULL-ACCESS DASHBOARD ==================== -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Hello, {{ current_user.full_name }}</h4>
+    <span class="small text-muted"><span class="badge badge-purple me-1">TEACHER PORTAL &bull; FULL ACCESS</span> {{ current_user.department }}</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('budget_page') }}" class="btn btn-purple btn-sm"><i class="bi bi-currency-rupee me-1"></i>Budget Partitioner</a>
+    <a href="{{ url_for('volunteers_page') }}" class="btn btn-navy btn-sm"><i class="bi bi-people-fill me-1"></i>Volunteer Partitioner</a>
+    <a href="{{ url_for('partition_visualizer') }}" class="btn btn-outline-primary btn-sm rounded-3"><i class="bi bi-grid-3x3-gap-fill me-1"></i>Visualizer</a>
+    <a href="{{ url_for('create_event') }}" class="btn btn-success btn-sm rounded-3"><i class="bi bi-plus-lg me-1"></i>New Event</a>
+  </div>
+</div>
+
+<!-- 8 Live KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="em-kpi-label">Total Events</div>
+        <div class="em-kpi-value">{{ stats.total_events }}</div>
+        <div class="small text-muted">{{ stats.upcoming_events }} upcoming</div>
+      </div>
+      <div class="em-kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-calendar-event"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="em-kpi-label">Registered Students</div>
+        <div class="em-kpi-value text-success">{{ stats.registered_students }}</div>
+        <div class="small text-muted">Confirmed seats</div>
+      </div>
+      <div class="em-kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-mortarboard-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="em-kpi-label">Active Volunteers</div>
+        <div class="em-kpi-value" style="color:#7c3aed;">{{ stats.active_volunteers }}</div>
+        <div class="small text-muted">Across event teams</div>
+      </div>
+      <div class="em-kpi-icon" style="background:rgba(124,58,237,.12);color:#7c3aed;"><i class="bi bi-people-fill"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="em-kpi-label">Total Event Budget</div>
+        <div class="em-kpi-value">₹{{ "{:,}".format(stats.total_budget) }}</div>
+        <div class="small text-muted">Spent: ₹{{ "{:,}".format(stats.total_spent) }}</div>
+      </div>
+      <div class="em-kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-wallet2"></i></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card"><div class="em-kpi-label">Completed Tasks</div><div class="em-kpi-value text-success">{{ stats.completed_tasks }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card"><div class="em-kpi-label">Pending Tasks</div><div class="em-kpi-value text-danger">{{ stats.pending_tasks }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card"><div class="em-kpi-label">Saved Partitions</div><div class="em-kpi-value" style="color:#7c3aed;">{{ stats.saved_partitions }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card"><div class="em-kpi-label">Pending Approvals</div><div class="em-kpi-value text-warning">{{ stats.pending_events }}</div></div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Event Budget: Allocated vs Actual Spending (₹)</h6>
+      <div style="height: 260px;"><canvas id="dashBudgetChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-success me-2"></i>Events by Category</h6>
+      <div style="height: 260px;"><canvas id="dashCategoryChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-2" style="color:#7c3aed;"></i>Ramanujan p(1..20)</h6>
+      <div style="height: 260px;"><canvas id="dashPartitionGrowthChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Lower Row -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Event Progress Overview</h6>
+        <a href="{{ url_for('events') }}" class="small fw-semibold text-decoration-none">View All &rarr;</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead>
+            <tr><th>Event</th><th>Date</th><th>Budget</th><th>Task Progress</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for ev in events %}
+            <tr>
+              <td>
+                <a href="{{ url_for('event_detail', event_id=ev.id) }}" class="fw-semibold text-decoration-none">{{ ev.title }}</a>
+                <div class="text-muted" style="font-size:0.75rem;">{{ ev.category }}</div>
+              </td>
+              <td>{{ ev.event_date }}</td>
+              <td class="font-mono-math">₹{{ "{:,}".format(ev.available_budget) }}</td>
+              <td style="min-width:120px;">
+                <div class="progress" style="height:7px;">
+                  <div class="progress-bar bg-success" style="width: {{ ev.progress_pct }}%;"></div>
+                </div>
+                <div class="text-muted" style="font-size:0.72rem;">{{ ev.completed_tasks }}/{{ ev.total_tasks }} ({{ ev.progress_pct }}%)</div>
+              </td>
+              <td>
+                <span class="badge {% if ev.status=='approved' %}text-bg-success{% elif ev.status=='pending' %}text-bg-warning{% elif ev.status=='completed' %}text-bg-primary{% else %}text-bg-danger{% endif %}">{{ ev.status|title }}</span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-activity text-primary me-2"></i>Recent Activities &amp; Saved Partitions</h6>
+      <div class="list-group list-group-flush">
+        {% for act in stats.recent_activities %}
+        <div class="list-group-item bg-transparent px-0 py-2">
+          <div class="d-flex align-items-start gap-2">
+            <span class="badge {% if act.kind=='partition' %}badge-purple{% else %}text-bg-primary{% endif %} mt-1">{{ 'MATH' if act.kind == 'partition' else 'EVENT' }}</span>
+            <div>
+              <div class="fw-semibold small">{{ act.title }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ act.detail }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- ==================== STUDENT LIMITED-ACCESS DASHBOARD ==================== -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Welcome, {{ current_user.full_name }}</h4>
+    <span class="small text-muted"><span class="badge text-bg-success me-1">STUDENT PORTAL &bull; LIMITED ACCESS</span> {{ current_user.department }}</span>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('events') }}" class="btn btn-success btn-sm rounded-3"><i class="bi bi-calendar-event me-1"></i>Browse &amp; Register Events</a>
+    <a href="{{ url_for('volunteers_page') }}" class="btn btn-outline-primary btn-sm rounded-3"><i class="bi bi-people me-1"></i>Join Volunteer Team</a>
+    <a href="{{ url_for('ramanujan_learning') }}" class="btn btn-purple btn-sm"><i class="bi bi-book-half me-1"></i>Discover Ramanujan</a>
+  </div>
+</div>
+
+<div class="alert alert-info rounded-4 small mb-4">
+  <i class="bi bi-info-circle-fill me-2"></i>
+  <strong>Student Portal Scope:</strong> You can register for approved college events, join volunteer squads, track your assigned tasks, and explore Ramanujan's Partition Visualizer. Event creation, budget partitioning, venue management, and user administration are restricted to the <strong>Teacher Portal</strong>.
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">My Registered Events</div>
+      <div class="em-kpi-value text-primary">{{ my_regs|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">My Volunteer Teams</div>
+      <div class="em-kpi-value text-success">{{ my_vols|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">My Assigned Tasks</div>
+      <div class="em-kpi-value text-warning">{{ my_tasks|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Upcoming Events</div>
+      <div class="em-kpi-value" style="color:#7c3aed;">{{ events|length }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-ticket-perforated text-primary me-2"></i>My Registrations</h6>
+        <a href="{{ url_for('events') }}" class="small fw-semibold text-decoration-none">Explore More &rarr;</a>
+      </div>
+      {% for r in my_regs %}
+      <div class="border-bottom py-2 d-flex justify-content-between align-items-center small">
+        <div>
+          <a href="{{ url_for('event_detail', event_id=r.event_id) }}" class="fw-semibold text-decoration-none">{{ r.event_title }}</a>
+          <div class="text-muted">{{ r.event_date }} &bull; {{ r.venue_name or 'TBA' }}</div>
+        </div>
+        <span class="badge text-bg-dark font-mono-math">{{ r.confirmation_code }}</span>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No event registrations yet. Browse upcoming college events to register!</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-list-check text-success me-2"></i>My Assigned Tasks</h6>
+        <a href="{{ url_for('tasks_page') }}" class="small fw-semibold text-decoration-none">Open Tasks &rarr;</a>
+      </div>
+      {% for t in my_tasks %}
+      <div class="border-bottom py-2 d-flex justify-content-between align-items-center small">
+        <div>
+          <div class="fw-semibold">{{ t.title }}</div>
+          <div class="text-muted">{{ t.event_title }} &bull; Due {{ t.deadline }}</div>
+        </div>
+        <span class="badge {% if t.status=='completed' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ t.status.replace('_',' ')|title }}</span>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No tasks assigned to you yet. Join a volunteer team to help organize campus events!</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if is_teacher %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  EMCharts.renderBarChart(
+    "dashBudgetChart",
+    {{ stats.budget_event_labels | tojson }},
+    [
+      { label: "Allocated (₹)", data: {{ stats.budget_allocated | tojson }}, backgroundColor: "#7C3AED", borderRadius: 6 },
+      { label: "Actual Spent (₹)", data: {{ stats.budget_spent | tojson }}, backgroundColor: "#10B981", borderRadius: 6 }
+    ]
+  );
+  EMCharts.renderDoughnutChart("dashCategoryChart", {{ stats.category_labels | tojson }}, {{ stats.category_counts | tojson }});
+  EMCharts.renderLineChart("dashPartitionGrowthChart", {{ growth_labels | tojson }}, {{ growth_values | tojson }}, "p(n) Growth");
+});
+</script>
+{% endif %}
+{% endblock %}

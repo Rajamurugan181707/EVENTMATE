@@ -1,0 +1,433 @@
+/* ==========================================================================
+   EVENTMATE — Ramanujan Integer Partition College Event Management System
+   Theme: Purple (#6D28D9 / #7C3AED), Deep Navy (#0F172A / #1E293B), White
+   ========================================================================== */
+
+:root {
+  --em-navy: #0f172a;
+  --em-navy-2: #1e293b;
+  --em-purple: #6d28d9;
+  --em-purple-light: #7c3aed;
+  --em-purple-soft: #ede9fe;
+  --em-indigo: #4338ca;
+  --em-emerald: #10b981;
+  --em-amber: #f59e0b;
+  --em-rose: #ef4444;
+
+  --em-bg: #f4f6fb;
+  --em-surface: #ffffff;
+  --em-surface-alt: #f8fafc;
+  --em-border: #e2e8f0;
+  --em-text: #0f172a;
+  --em-muted: #64748b;
+  --em-sidebar-w: 262px;
+  --em-radius: 14px;
+  --em-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="dark"] {
+  --em-bg: #0b1120;
+  --em-surface: #131c31;
+  --em-surface-alt: #1b2640;
+  --em-border: #263452;
+  --em-text: #f1f5f9;
+  --em-muted: #94a3b8;
+  --em-purple-soft: rgba(124, 58, 237, 0.18);
+  --em-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--em-bg);
+  color: var(--em-text);
+  margin: 0;
+  min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-mono-math {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------- Layout: Sidebar + Main ---------- */
+.em-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.em-sidebar {
+  width: var(--em-sidebar-w);
+  background: linear-gradient(180deg, #0f172a 0%, #1a1744 65%, #231854 100%);
+  color: #e2e8f0;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1040;
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 0.9rem;
+  overflow-y: auto;
+  transition: transform 0.25s ease;
+}
+
+.em-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.55rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 0.85rem;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.em-brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.em-brand-title {
+  font-weight: 800;
+  font-size: 1.12rem;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.em-brand-sub {
+  font-size: 0.68rem;
+  color: #c4b5fd;
+  letter-spacing: 0.02em;
+}
+
+.em-nav-section {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #94a3b8;
+  padding: 0.75rem 0.75rem 0.35rem;
+  font-weight: 700;
+}
+
+.em-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.58rem 0.8rem;
+  border-radius: 10px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.89rem;
+  font-weight: 500;
+  margin-bottom: 2px;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.em-nav-link i {
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+}
+
+.em-nav-link:hover {
+  background: rgba(124, 58, 237, 0.22);
+  color: #ffffff;
+}
+
+.em-nav-link.active {
+  background: linear-gradient(90deg, #7c3aed 0%, #5b21b6 100%);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+}
+
+.em-nav-pill {
+  margin-left: auto;
+  font-size: 0.66rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #e9d5ff;
+  font-weight: 700;
+}
+
+.em-main {
+  flex: 1;
+  margin-left: var(--em-sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.em-topbar {
+  background: var(--em-surface);
+  border-bottom: 1px solid var(--em-border);
+  padding: 0.75rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.em-content {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+/* ---------- Cards, Surfaces, Buttons ---------- */
+.em-card {
+  background: var(--em-surface);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius);
+  box-shadow: var(--em-shadow);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.em-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(109, 40, 217, 0.12);
+}
+
+.em-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #312e81 52%, #6d28d9 100%);
+  color: #ffffff;
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.em-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 20%, rgba(167, 139, 250, 0.25), transparent 50%);
+  pointer-events: none;
+}
+
+.em-kpi-card {
+  background: var(--em-surface);
+  border: 1px solid var(--em-border);
+  border-radius: var(--em-radius);
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--em-shadow);
+  height: 100%;
+}
+
+.em-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.em-kpi-value {
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.em-kpi-label {
+  font-size: 0.78rem;
+  color: var(--em-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.btn-purple {
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.btn-purple:hover {
+  background: linear-gradient(135deg, #6d28d9 0%, #4c1d95 100%);
+  color: #ffffff;
+}
+
+.btn-navy {
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.btn-navy:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.badge-purple {
+  background: var(--em-purple-soft);
+  color: var(--em-purple-light);
+  font-weight: 700;
+}
+
+/* ---------- Mathematical Badges & Ferrers Diagrams ---------- */
+.math-formula-box {
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.08), rgba(15, 23, 42, 0.05));
+  border: 1px solid rgba(124, 58, 237, 0.28);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+}
+
+[data-theme="dark"] .math-formula-box {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.16), rgba(15, 23, 42, 0.45));
+}
+
+.partition-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.38rem 0.72rem;
+  border-radius: 9px;
+  background: var(--em-surface-alt);
+  border: 1px solid var(--em-border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.partition-chip:hover,
+.partition-chip.selected {
+  background: var(--em-purple-soft);
+  border-color: var(--em-purple-light);
+  color: var(--em-purple-light);
+}
+
+.ferrers-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0.75rem;
+  background: var(--em-surface-alt);
+  border-radius: 12px;
+  border: 1px dashed var(--em-border);
+  overflow-x: auto;
+}
+
+.ferrers-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ferrers-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.ferrers-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--em-muted);
+  min-width: 24px;
+}
+
+/* ---------- Dark mode Bootstrap overrides ---------- */
+[data-theme="dark"] .table {
+  --bs-table-color: var(--em-text);
+  --bs-table-bg: transparent;
+  --bs-table-border-color: var(--em-border);
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.02);
+  --bs-table-hover-bg: rgba(124, 58, 237, 0.08);
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select {
+  background-color: var(--em-surface-alt);
+  border-color: var(--em-border);
+  color: var(--em-text);
+}
+
+[data-theme="dark"] .form-control::placeholder {
+  color: #64748b;
+}
+
+[data-theme="dark"] .text-muted,
+[data-theme="dark"] .text-secondary {
+  color: var(--em-muted) !important;
+}
+
+[data-theme="dark"] .bg-light {
+  background-color: var(--em-surface-alt) !important;
+}
+
+[data-theme="dark"] .dropdown-menu {
+  background-color: var(--em-surface);
+  border-color: var(--em-border);
+}
+
+[data-theme="dark"] .dropdown-item {
+  color: var(--em-text);
+}
+
+[data-theme="dark"] .dropdown-item:hover {
+  background-color: var(--em-surface-alt);
+}
+
+/* ---------- Mobile Sidebar Drawer ---------- */
+.em-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 1035;
+}
+
+@media (max-width: 991.98px) {
+  .em-sidebar {
+    transform: translateX(-100%);
+  }
+  .em-sidebar.open {
+    transform: translateX(0);
+  }
+  .em-sidebar-backdrop.open {
+    display: block;
+  }
+  .em-main {
+    margin-left: 0;
+  }
+  .em-content {
+    padding: 1rem;
+  }
+}
+
+/* ---------- Print Styles for Event Summaries ---------- */
+@media print {
+  .em-sidebar,
+  .em-topbar,
+  .no-print,
+  .btn {
+    display: none !important;
+  }
+  .em-main {
+    margin-left: 0 !important;
+  }
+  .em-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

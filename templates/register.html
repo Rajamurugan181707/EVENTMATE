@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Create Account — EVENTMATE{% endblock %}
+{% block page_heading %}Create Account{% endblock %}
+{% block page_subheading %}Join EVENTMATE as a Student (Limited Access) or Teacher (Full Access){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+  <div class="col-md-7 col-lg-6">
+    <div class="em-card p-4 p-md-5">
+      <h4 class="fw-bold mb-1">Register for EVENTMATE</h4>
+      <p class="small text-muted mb-4">All passwords are securely hashed before storage.</p>
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Full Name *</label>
+            <input type="text" name="full_name" value="{{ form.get('full_name','') }}" class="form-control" required minlength="2" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">College Email *</label>
+            <input type="email" name="email" value="{{ form.get('email','') }}" class="form-control" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Role *</label>
+            <select name="role" class="form-select">
+              <option value="student" {% if form.get('role') == 'student' %}selected{% endif %}>Student Portal (Limited Access)</option>
+              <option value="teacher" {% if form.get('role') == 'teacher' %}selected{% endif %}>Teacher Portal (Full Access)</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Department</label>
+            <input type="text" name="department" value="{{ form.get('department','Computer Science') }}" class="form-control" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Phone Number</label>
+            <input type="text" name="phone" value="{{ form.get('phone','') }}" class="form-control" placeholder="10-digit mobile" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Password * (min 6 chars)</label>
+            <input type="password" name="password" class="form-control" required minlength="6" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Confirm Password *</label>
+            <input type="password" name="confirm_password" class="form-control" required minlength="6" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-purple w-100 py-2 mt-4">Create Account</button>
+      </form>
+
+      <div class="text-center mt-4 small">
+        Already have an account? <a href="{{ url_for('login') }}" class="fw-bold text-decoration-none">Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

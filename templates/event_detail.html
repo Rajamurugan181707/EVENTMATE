@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} — EVENTMATE{% endblock %}
+{% block page_heading %}{{ event.title }}{% endblock %}
+{% block page_subheading %}Event Schedule, Participants, Budget, Volunteer Groups & Printable Summary{% endblock %}
+
+{% block content %}
+<!-- Header Summary Card -->
+<div class="em-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="badge badge-purple">{{ event.category }}</span>
+        <span class="badge {% if event.status=='approved' %}text-bg-success{% elif event.status=='pending' %}text-bg-warning{% elif event.status=='completed' %}text-bg-primary{% else %}text-bg-danger{% endif %}">{{ event.status|title }}</span>
+        <span class="small text-muted">Organizer: <strong>{{ event.organizer_name }}</strong></span>
+      </div>
+      <h3 class="fw-bold mb-2">{{ event.title }}</h3>
+      <p class="text-muted mb-3">{{ event.description }}</p>
+      <div class="d-flex flex-wrap gap-3 small">
+        <span><i class="bi bi-calendar3 text-primary me-1"></i><strong>{{ event.event_date }}</strong></span>
+        <span><i class="bi bi-clock text-primary me-1"></i>{{ event.start_time }} &ndash; {{ event.end_time }}</span>
+        <span><i class="bi bi-geo-alt text-primary me-1"></i>{{ event.venue_name or 'TBA' }} ({{ event.venue_building or '' }})</span>
+        <span><i class="bi bi-hourglass-split text-warning me-1"></i>Reg. Deadline: {{ event.registration_deadline }}</span>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 no-print">
+      <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i>Print Event Summary
+      </button>
+      {% if is_teacher %}
+      <a href="{{ url_for('budget_page', event_id=event.id) }}" class="btn btn-purple btn-sm">
+        <i class="bi bi-currency-rupee me-1"></i>Partition Budget
+      </a>
+      <a href="{{ url_for('volunteers_page', event_id=event.id) }}" class="btn btn-navy btn-sm">
+        <i class="bi bi-people-fill me-1"></i>Partition Volunteers
+      </a>
+      {% endif %}
+      {% if my_reg %}
+      <span class="btn btn-success btn-sm disabled rounded-3"><i class="bi bi-check2-circle me-1"></i>Confirmed: {{ my_reg.confirmation_code }}</span>
+      {% elif event.status == 'approved' %}
+      <form method="POST" action="{{ url_for('register_event', event_id=event.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <button type="submit" class="btn btn-success btn-sm rounded-3"><i class="bi bi-ticket-perforated me-1"></i>Register Now</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Completion & Resource Indicators -->
+  <div class="row g-3 mt-3 pt-3 border-top">
+    <div class="col-6 col-md-3">
+      <div class="small text-muted">Participants</div>
+      <div class="fw-bold fs-5">{{ event.registered_count }} / {{ event.expected_participants }}</div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="small text-muted">Volunteers</div>
+      <div class="fw-bold fs-5">{{ event.volunteer_count }} / {{ event.required_volunteers }}</div>
+    </div>
+    {% if is_teacher %}
+    <div class="col-6 col-md-3">
+      <div class="small text-muted">Budget / Spent</div>
+      <div class="fw-bold fs-5 font-mono-math">₹{{ "{:,}".format(event.available_budget) }} <span class="small text-muted">/ ₹{{ "{:,}".format(event.spent_budget) }}</span></div>
+    </div>
+    {% endif %}
+    <div class="col-6 col-md-3">
+      <div class="small text-muted">Task Completion</div>
+      <div class="fw-bold fs-5 text-success">{{ event.progress_pct }}% ({{ event.completed_tasks }}/{{ event.total_tasks }})</div>
+    </div>
+  </div>
+</div>
+
+<!-- Registration Confirmation Banner -->
+{% if my_reg %}
+<div class="alert alert-success rounded-4 d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <strong><i class="bi bi-patch-check-fill me-1"></i>Registration Confirmed!</strong>
+    Your official confirmation code is <span class="badge text-bg-dark font-mono-math ms-1">{{ my_reg.confirmation_code }}</span>.
+  </div>
+  <span class="small">Registered at {{ my_reg.registered_at }}</span>
+</div>
+{% endif %}
+
+<!-- Event Modules Grid -->
+<div class="row g-3">
+  {% if is_teacher %}
+  <!-- Budget Allocation (Teacher Full Access Only) -->
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-currency-rupee text-primary me-1"></i>Partitioned Budget & Spending</h6>
+        <a href="{{ url_for('export_budget_report', event_id=event.id) }}" class="btn btn-sm btn-outline-primary rounded-3 no-print">
+          <i class="bi bi-download me-1"></i>CSV Report
+        </a>
+      </div>
+      {% if expenses %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-2">
+          <thead>
+            <tr><th>Category</th><th class="text-end">Allocated</th><th class="text-end">Actual</th><th class="text-end">Remaining</th></tr>
+          </thead>
+          <tbody>
+            {% for ex in expenses %}
+            <tr>
+              <td class="fw-semibold">{{ ex.category }}</td>
+              <td class="text-end font-mono-math">₹{{ "{:,}".format(ex.allocated_amount) }}</td>
+              <td class="text-end font-mono-math">₹{{ "{:,}".format(ex.actual_amount) }}</td>
+              <td class="text-end font-mono-math {% if ex.allocated_amount - ex.actual_amount < 0 %}text-danger{% else %}text-success{% endif %}">
+                ₹{{ "{:,}".format(ex.allocated_amount - ex.actual_amount) }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if budget and budget.notes %}
+      <div class="small text-muted bg-light rounded-3 p-2">{{ budget.notes }}</div>
+      {% endif %}
+      {% else %}
+      <p class="small text-muted mb-0">No budget partition applied yet. Use the Smart Budget Partitioner to generate and save one.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Volunteer Groups -->
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-people-fill text-success me-1"></i>Partitioned Volunteer Groups ({{ groups|length }})</h6>
+        {% if not my_vol %}
+        <a href="{{ url_for('volunteers_page', event_id=event.id) }}" class="btn btn-sm btn-outline-success rounded-3 no-print">Join as Volunteer</a>
+        {% endif %}
+      </div>
+      {% if groups %}
+      <div class="row g-2">
+        {% for g in groups %}
+        <div class="col-sm-6">
+          <div class="border rounded-3 p-2 small">
+            <div class="fw-bold">{{ g.group_name }}</div>
+            <div class="text-muted">{{ g.role_focus }}</div>
+            <div class="mt-1"><span class="badge badge-purple">{{ g.assigned_count }} / {{ g.target_size }} assigned</span></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No volunteer groups partitioned yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Event Tasks -->
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-list-check text-warning me-1"></i>Event Tasks ({{ tasks|length }})</h6>
+        <a href="{{ url_for('tasks_page', event_id=event.id) }}" class="small fw-semibold text-decoration-none no-print">Manage Tasks &rarr;</a>
+      </div>
+      {% for t in tasks %}
+      <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+        <div>
+          <div class="fw-semibold {% if t.status == 'completed' %}text-decoration-line-through text-muted{% endif %}">{{ t.title }}</div>
+          <div class="text-muted" style="font-size:0.75rem;">Due {{ t.deadline }} &bull; {{ t.group_name or t.volunteer_name or 'Unassigned' }}</div>
+        </div>
+        <span class="badge {% if t.status=='completed' %}text-bg-success{% elif t.status=='in_progress' %}text-bg-info{% else %}text-bg-secondary{% endif %}">
+          {{ t.status.replace('_',' ')|title }}
+        </span>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No tasks created for this event yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if is_teacher %}
+  <!-- Registered Participants (Teacher Full Access Only) -->
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-mortarboard-fill text-primary me-1"></i>Registered Participants ({{ participants|length }})</h6>
+      {% if participants %}
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Student</th><th>Department</th><th>Confirmation</th></tr></thead>
+          <tbody>
+            {% for p in participants %}
+            <tr>
+              <td class="fw-semibold">{{ p.full_name }}</td>
+              <td>{{ p.department }}</td>
+              <td class="font-mono-math">{{ p.confirmation_code }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No student registrations yet.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

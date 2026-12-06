@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Select Login Portal — EVENTMATE{% endblock %}
+{% block page_heading %}Choose Your Login Portal{% endblock %}
+{% block page_subheading %}Separate portals for Teachers (Full Access) and Students (Limited Access){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center g-4 py-3">
+  <!-- Teacher Login Portal Card -->
+  <div class="col-md-6 col-lg-5">
+    <div class="em-card em-card-hover p-4 p-md-5 h-100 d-flex flex-column border-2" style="border-color: rgba(124, 58, 237, 0.35);">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="em-kpi-icon" style="background: rgba(124,58,237,0.14); color: #7c3aed; width: 54px; height: 54px; font-size: 1.5rem;">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <span class="badge badge-purple px-3 py-2">FULL ACCESS</span>
+      </div>
+      <h4 class="fw-bold mb-2">Teacher Login Portal</h4>
+      <p class="small text-muted mb-3">
+        Dedicated faculty &amp; coordinator portal with complete administrative control over EVENTMATE:
+      </p>
+      <ul class="small text-muted ps-3 mb-4 flex-grow-1">
+        <li>Create, approve, and manage all college events</li>
+        <li>Smart Budget Partitioner, spending tracker &amp; CSV reports</li>
+        <li>Volunteer Group &amp; Task Partitioners with one-click team assignment</li>
+        <li>Venue management, campus broadcasts &amp; user control center</li>
+        <li>Full Ramanujan Partition Visualizer &amp; Comparison Studio</li>
+      </ul>
+      <a href="{{ url_for('teacher_login') }}" class="btn btn-purple w-100 py-2">
+        <i class="bi bi-shield-lock-fill me-2"></i>Enter Teacher Portal &rarr;
+      </a>
+    </div>
+  </div>
+
+  <!-- Student Login Portal Card -->
+  <div class="col-md-6 col-lg-5">
+    <div class="em-card em-card-hover p-4 p-md-5 h-100 d-flex flex-column border-2" style="border-color: rgba(16, 185, 129, 0.35);">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="em-kpi-icon bg-success bg-opacity-10 text-success" style="width: 54px; height: 54px; font-size: 1.5rem;">
+          <i class="bi bi-person-badge-fill"></i>
+        </div>
+        <span class="badge text-bg-success px-3 py-2">LIMITED ACCESS</span>
+      </div>
+      <h4 class="fw-bold mb-2">Student Login Portal</h4>
+      <p class="small text-muted mb-3">
+        Focused student workspace for participating in college events and learning Ramanujan's mathematics:
+      </p>
+      <ul class="small text-muted ps-3 mb-4 flex-grow-1">
+        <li>Browse &amp; register for approved upcoming college events</li>
+        <li>Receive instant registration confirmation codes &amp; notifications</li>
+        <li>Join volunteer teams and view your assigned volunteer group</li>
+        <li>View and update progress on your assigned tasks only</li>
+        <li>Explore Partition Visualizer &amp; Discover Ramanujan's Mathematics</li>
+      </ul>
+      <a href="{{ url_for('student_login') }}" class="btn btn-success w-100 py-2 fw-semibold rounded-3">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Enter Student Portal &rarr;
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="text-center mt-2 small text-muted">
+  Don't have an account yet? <a href="{{ url_for('register') }}" class="fw-bold text-decoration-none">Create a Student or Teacher Account</a>
+</div>
+{% endblock %}

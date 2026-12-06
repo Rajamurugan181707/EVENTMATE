@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}Volunteer Group Partitioner — EVENTMATE{% endblock %}
+{% block page_heading %}{% if is_teacher %}Volunteer Group Partitioner{% else %}Student Volunteer Teams{% endif %}{% endblock %}
+{% block page_subheading %}{% if is_teacher %}Priority 2 &bull; Partition volunteers into optimal squads using Ramanujan's p(N){% else %}Join volunteer squads for upcoming college events and view your assigned group{% endif %}{% endblock %}
+
+{% block content %}
+<!-- Event Selector + Export -->
+<div class="em-card p-3 mb-4">
+  <form method="GET" action="{{ url_for('volunteers_page') }}" class="row g-2 align-items-center">
+    <div class="col-md-7">
+      <label class="form-label small fw-semibold mb-1">Select College Event</label>
+      <select name="event_id" class="form-select" onchange="this.form.submit()">
+        {% for ev in events %}
+        <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>
+          {{ ev.title }} ({{ ev.volunteer_count }}/{{ ev.required_volunteers }} volunteers)
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if is_teacher %}
+    <div class="col-md-5 d-flex justify-content-md-end gap-2 mt-3 mt-md-4">
+      <a href="{{ url_for('export_volunteers_report', event_id=selected_event.id if selected_event else None) }}" class="btn btn-outline-primary btn-sm rounded-3">
+        <i class="bi bi-download me-1"></i>Export Volunteer List (CSV)
+      </a>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+{% if is_teacher %}
+<!-- FEATURE 2: VOLUNTEER PARTITIONER STUDIO (TEACHER FULL ACCESS ONLY) -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3-fill text-primary me-2"></i>Volunteer Partitioner</h5>
+        <span class="badge badge-purple">p(N) Squads</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Total Volunteers (N)</label>
+          <input id="vpTotal" type="number" class="form-control font-mono-math fw-bold"
+                 value="{{ volunteers|length if volunteers|length > 0 else (selected_event.required_volunteers if selected_event else 8) }}"
+                 min="1" max="100" />
+          <div class="form-text">Example: N = 8 yields p(8) = 22 total partitions (such as 4+4, 3+3+2, 5+3).</div>
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Min Team Size</label>
+          <input id="vpMinSize" type="number" class="form-control font-mono-math" value="2" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Max Team Size</label>
+          <input id="vpMaxSize" type="number" class="form-control font-mono-math" value="5" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Min # Groups</label>
+          <input id="vpMinGroups" type="number" class="form-control font-mono-math" value="2" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Max # Groups</label>
+          <input id="vpMaxGroups" type="number" class="form-control font-mono-math" value="4" min="1" />
+        </div>
+      </div>
+
+      <button id="vpGenerateBtn" type="button" class="btn btn-purple w-100 py-2 mt-3">
+        <i class="bi bi-people-fill me-1"></i>Generate Volunteer Group Partitions
+      </button>
+
+      <div id="vpSummaryBox" class="math-formula-box mt-3 small d-none">
+        <div class="d-flex justify-content-between mb-1">
+          <span>Unrestricted p(N):</span>
+          <strong id="vpUnrestricted" class="font-mono-math text-primary"></strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Practical Constrained Plans:</span>
+          <strong id="vpConstrained" class="font-mono-math text-success"></strong>
+        </div>
+        <p id="vpNote" class="mb-0 text-muted"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-1">Possible Volunteer Group Partitions</h5>
+      <p class="small text-muted mb-3">Inspect mathematical balance and apply any practical partition to auto-create volunteer teams in the database.</p>
+      <div id="vpResultsList" style="max-height: 430px; overflow-y: auto;"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Active Volunteer Groups & Registration Form -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-collection-fill text-success me-2"></i>Active Volunteer Groups ({{ groups|length }})</h5>
+      {% if groups %}
+      <div class="row g-3">
+        {% for g in groups %}
+        <div class="col-md-6">
+          <div class="border rounded-3 p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+              <h6 class="fw-bold mb-1">{{ g.group_name }}</h6>
+              <span class="badge badge-purple">{{ g.assigned_count }}/{{ g.target_size }}</span>
+            </div>
+            <div class="small text-muted">{{ g.role_focus }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No volunteer groups formed yet. Select a partition above and click <strong>Apply Teams to Event</strong>.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Join as Volunteer Form -->
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-plus-fill text-primary me-2"></i>Join Volunteer Team</h5>
+      <form method="POST" action="{{ url_for('volunteers_page', event_id=selected_event.id if selected_event else None) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <input type="hidden" name="action" value="join" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Event *</label>
+          <select name="event_id" class="form-select" required>
+            {% for ev in events %}
+            <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Your Skills *</label>
+          <input type="text" name="skills" class="form-control" placeholder="e.g., Registration, AV Tech, Photography, Anchoring" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Availability *</label>
+          <select name="availability" class="form-select">
+            <option value="Full Day">Full Day</option>
+            <option value="Morning Shift">Morning Shift</option>
+            <option value="Afternoon Shift">Afternoon Shift</option>
+            <option value="Overnight (Hackathon)">Overnight (Hackathon)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-purple w-100">Register as Volunteer</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Volunteer Roster Table -->
+<div class="em-card p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i>Registered Volunteers ({{ volunteers|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead>
+        <tr>
+          <th>Volunteer</th><th>Department</th><th>Skills</th><th>Availability</th><th>Assigned Group</th>
+          {% if is_teacher %}<th>Reassign</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in volunteers %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ v.full_name }}</div>
+            <div class="text-muted">{{ v.email }}</div>
+          </td>
+          <td>{{ v.department }}</td>
+          <td>{{ v.skills }}</td>
+          <td>{{ v.availability }}</td>
+          <td><span class="badge badge-purple">{{ v.group_name or 'Unassigned' }}</span></td>
+          {% if is_teacher %}
+          <td>
+            <form method="POST" action="{{ url_for('volunteers_page', event_id=selected_event.id if selected_event else None) }}" class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <input type="hidden" name="action" value="assign_group" />
+              <input type="hidden" name="volunteer_id" value="{{ v.id }}" />
+              <select name="group_id" class="form-select form-select-sm">
+                <option value="">Unassigned</option>
+                {% for g in groups %}
+                <option value="{{ g.id }}" {% if v.group_id == g.id %}selected{% endif %}>{{ g.group_name }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-outline-primary">Set</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No volunteers registered for this event yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if is_teacher %}
+<script>
+const VOL_EVENT_ID = {{ selected_event.id if selected_event else 'null' }};
+const CAN_APPLY_VOL = true;
+let latestVolData = null;
+
+async function runVolunteerPartitioner() {
+  const payload = {
+    total_volunteers: parseInt(document.getElementById("vpTotal").value, 10),
+    min_group_size: parseInt(document.getElementById("vpMinSize").value, 10) || 1,
+    max_group_size: parseInt(document.getElementById("vpMaxSize").value, 10) || null,
+    min_groups: parseInt(document.getElementById("vpMinGroups").value, 10) || null,
+    max_groups: parseInt(document.getElementById("vpMaxGroups").value, 10) || null,
+  };
+  try {
+    const res = await eventmatePost("/api/partition/volunteers", payload);
+    latestVolData = res;
+    document.getElementById("vpSummaryBox").classList.remove("d-none");
+    document.getElementById("vpUnrestricted").textContent = `p(${res.total_volunteers}) = ${res.unrestricted_count.toLocaleString()}`;
+    document.getElementById("vpConstrained").textContent = `${res.constrained_count.toLocaleString()} valid splits`;
+    document.getElementById("vpNote").textContent = res.mathematical_note;
+
+    const list = document.getElementById("vpResultsList");
+    if (res.plans.length === 0) {
+      list.innerHTML = `<div class="alert alert-warning small">No partitions match your group size / team count filters. Try widening Min/Max bounds.</div>`;
+      return;
+    }
+
+    list.innerHTML = res.plans.map((p, idx) => `
+      <div class="border rounded-3 p-3 mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="font-mono-math fw-bold fs-6">${p.expression}</span>
+            <span class="badge ${p.is_practical ? 'text-bg-success' : 'text-bg-secondary'}">${p.practicality}</span>
+            <span class="badge badge-purple">${p.num_groups} team(s)</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted">Balance: <strong>${p.balance_score}%</strong></span>
+            ${CAN_APPLY_VOL && VOL_EVENT_ID ? `<button class="btn btn-sm btn-purple" onclick="applyVolunteerPartition(${idx})">Apply Teams to Event</button>` : ""}
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          ${p.parts.map((sz, gIdx) => `<span class="badge bg-light text-dark border">Team ${String.fromCharCode(65 + gIdx)}: ${sz} member${sz > 1 ? 's' : ''} (${p.percentages[gIdx]}%)</span>`).join("")}
+        </div>
+        <div class="small text-muted">${p.explanation}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function applyVolunteerPartition(idx) {
+  if (!latestVolData || !VOL_EVENT_ID) return;
+  const plan = latestVolData.plans[idx];
+  try {
+    const res = await eventmatePost("/api/partition/volunteers/apply", {
+      event_id: VOL_EVENT_ID,
+      parts: plan.parts,
+      unrestricted_count: latestVolData.unrestricted_count,
+      constrained_count: latestVolData.constrained_count,
+      constraints: latestVolData.constraints,
+      explanation: plan.explanation,
+    });
+    showToast(res.message, "success");
+    setTimeout(() => window.location.reload(), 900);
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("vpGenerateBtn").addEventListener("click", runVolunteerPartitioner);
+  runVolunteerPartitioner();
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}College Events — EVENTMATE{% endblock %}
+{% block page_heading %}College Events{% endblock %}
+{% block page_subheading %}Browse, search, filter, register, and track college events{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Bar -->
+<div class="em-card p-3 mb-4">
+  <form method="GET" action="{{ url_for('events') }}" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">Search Events</label>
+      <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Search by title, description, or category..." />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Category</label>
+      <select name="category" class="form-select">
+        <option value="all">All Categories</option>
+        {% for cat in event_categories %}
+        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select name="status" class="form-select">
+        <option value="all">All</option>
+        <option value="approved" {% if selected_status == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-purple w-100"><i class="bi bi-search me-1"></i>Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="small text-muted">Showing <strong>{{ events|length }}</strong> event(s)</span>
+  {% if is_teacher %}
+  <a href="{{ url_for('create_event') }}" class="btn btn-purple btn-sm"><i class="bi bi-plus-circle me-1"></i>Create New Event</a>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  {% for ev in events %}
+  <div class="col-md-6 col-xl-4">
+    <div class="em-card em-card-hover p-4 h-100 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge badge-purple">{{ ev.category }}</span>
+        <span class="badge {% if ev.status=='approved' %}text-bg-success{% elif ev.status=='pending' %}text-bg-warning{% elif ev.status=='completed' %}text-bg-primary{% else %}text-bg-danger{% endif %}">
+          {{ ev.status|title }}
+        </span>
+      </div>
+
+      <h5 class="fw-bold mb-1">
+        <a href="{{ url_for('event_detail', event_id=ev.id) }}" class="text-decoration-none text-reset">{{ ev.title }}</a>
+      </h5>
+      <p class="small text-muted mb-3 flex-grow-1">{{ ev.description[:130] }}{% if ev.description|length > 130 %}...{% endif %}</p>
+
+      <div class="small mb-3">
+        <div class="mb-1"><i class="bi bi-calendar3 text-primary me-2"></i>{{ ev.event_date }} ({{ ev.start_time }} – {{ ev.end_time }})</div>
+        <div class="mb-1"><i class="bi bi-geo-alt text-primary me-2"></i>{{ ev.venue_name or 'TBA' }}</div>
+        <div class="d-flex justify-content-between mt-2">
+          <span><i class="bi bi-people me-1"></i>{{ ev.registered_count }}/{{ ev.expected_participants }} reg.</span>
+          {% if is_teacher %}
+          <span class="font-mono-math fw-semibold">₹{{ "{:,}".format(ev.available_budget) }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small text-muted mb-1">
+          <span>Preparation Progress</span>
+          <span>{{ ev.progress_pct }}%</span>
+        </div>
+        <div class="progress" style="height: 6px;">
+          <div class="progress-bar" style="width: {{ ev.progress_pct }}%; background:#7c3aed;"></div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-auto">
+        <a href="{{ url_for('event_detail', event_id=ev.id) }}" class="btn btn-sm btn-outline-primary flex-grow-1 rounded-3">Details & Summary</a>
+        {% if ev.id in my_regs %}
+        <span class="btn btn-sm btn-success disabled rounded-3"><i class="bi bi-check2-circle me-1"></i>Registered</span>
+        {% elif ev.status == 'approved' %}
+        <form method="POST" action="{{ url_for('register_event', event_id=ev.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-sm btn-purple">Register</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="em-card p-5 text-center text-muted">
+      <i class="bi bi-calendar-x fs-1 mb-2 d-block"></i>
+      No college events match your current search filters.
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Teacher Control Center — EVENTMATE{% endblock %}
+{% block page_heading %}Teacher Control Center{% endblock %}
+{% block page_subheading %}Manage student &amp; teacher accounts, approve college events, monitor budgets, and configure settings{% endblock %}
+
+{% block content %}
+<!-- Event Approval Queue -->
+<div class="em-card p-4 mb-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-check2-square text-primary me-2"></i>College Event Approvals & Monitoring</h6>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead>
+        <tr>
+          <th>Event</th><th>Organizer</th><th>Date</th><th>Budget</th><th>Spent</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td>
+            <a href="{{ url_for('event_detail', event_id=ev.id) }}" class="fw-semibold text-decoration-none">{{ ev.title }}</a>
+            <div class="text-muted">{{ ev.category }}</div>
+          </td>
+          <td>{{ ev.organizer_name }}</td>
+          <td>{{ ev.event_date }}</td>
+          <td class="font-mono-math">₹{{ "{:,}".format(ev.available_budget) }}</td>
+          <td class="font-mono-math">₹{{ "{:,}".format(ev.spent_budget) }}</td>
+          <td>
+            <span class="badge {% if ev.status=='approved' %}text-bg-success{% elif ev.status=='pending' %}text-bg-warning{% elif ev.status=='completed' %}text-bg-primary{% else %}text-bg-danger{% endif %}">{{ ev.status|title }}</span>
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('change_event_status', event_id=ev.id) }}" class="d-flex gap-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <select name="status" class="form-select form-select-sm" style="width:auto;">
+                <option value="approved" {% if ev.status=='approved' %}selected{% endif %}>Approve</option>
+                <option value="pending" {% if ev.status=='pending' %}selected{% endif %}>Pending</option>
+                <option value="completed" {% if ev.status=='completed' %}selected{% endif %}>Completed</option>
+                <option value="rejected" {% if ev.status=='rejected' %}selected{% endif %}>Reject</option>
+              </select>
+              <button type="submit" class="btn btn-sm btn-purple">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- User Management & System Settings -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-people-fill text-success me-2"></i>User Management ({{ users|length }} accounts)</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Role</th><th>Status</th><th>Update</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td class="fw-semibold">{{ u.full_name }}</td>
+              <td>{{ u.email }}</td>
+              <td>{{ u.department }}</td>
+              <td><span class="badge badge-purple text-uppercase">{{ u.role }}</span></td>
+              <td><span class="badge {% if u.is_active %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+              <td>
+                {% if u.id != current_user.id %}
+                <form method="POST" action="{{ url_for('admin_panel') }}" class="d-flex gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <input type="hidden" name="action" value="update_user" />
+                  <input type="hidden" name="user_id" value="{{ u.id }}" />
+                  <select name="role" class="form-select form-select-sm">
+                    <option value="student" {% if u.role=='student' %}selected{% endif %}>Student (Limited)</option>
+                    <option value="teacher" {% if u.role in ('teacher','admin','organizer') %}selected{% endif %}>Teacher (Full Access)</option>
+                  </select>
+                  <select name="is_active" class="form-select form-select-sm">
+                    <option value="1" {% if u.is_active %}selected{% endif %}>Active</option>
+                    <option value="0" {% if not u.is_active %}selected{% endif %}>Disable</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+                </form>
+                {% else %}
+                <span class="text-muted">Current Admin</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-sliders text-warning me-2"></i>System Settings</h6>
+      <form method="POST" action="{{ url_for('admin_panel') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <input type="hidden" name="action" value="save_settings" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Institution Name</label>
+          <input type="text" name="institution_name" value="{{ settings.get('institution_name', 'Ramanujan Institute of Technology') }}" class="form-control" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Default Budget Unit Step (₹)</label>
+          <input type="number" name="default_budget_unit" value="{{ settings.get('default_budget_unit', '500') }}" class="form-control font-mono-math" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Max Visualizer Integer n</label>
+          <input type="number" name="max_visualizer_n" value="{{ settings.get('max_visualizer_n', '60') }}" class="form-control font-mono-math" />
+        </div>
+        <button type="submit" class="btn btn-purple w-100">Save Settings</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Mathematical Analytics Log -->
+<div class="em-card p-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-cpu-fill text-primary me-2"></i>Mathematical Partition Analytics Log</h6>
+  <div class="table-responsive">
+    <table class="table table-sm small align-middle mb-0">
+      <thead><tr><th>Type</th><th>Event</th><th>n</th><th>Unrestricted p(n)</th><th>Constrained</th><th>Selected Partition</th><th>User</th></tr></thead>
+      <tbody>
+        {% for p in partitions %}
+        <tr>
+          <td><span class="badge badge-purple text-uppercase">{{ p.partition_type }}</span></td>
+          <td>{{ p.event_title or 'General' }}</td>
+          <td class="font-mono-math fw-bold">{{ p.input_n }}</td>
+          <td class="font-mono-math">{{ "{:,}".format(p.unrestricted_count) }}</td>
+          <td class="font-mono-math text-success fw-bold">{{ "{:,}".format(p.constrained_count) }}</td>
+          <td class="font-mono-math">{{ p.chosen_partition | join(' + ') }}</td>
+          <td>{{ p.user_name or 'System' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

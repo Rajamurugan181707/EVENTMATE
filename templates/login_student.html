@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Student Login Portal — EVENTMATE{% endblock %}
+{% block page_heading %}Student Login Portal{% endblock %}
+{% block page_subheading %}Event Registrations, Volunteer Teams &amp; Assigned Tasks{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-6 col-lg-5">
+    <div class="em-card p-4 p-md-5 border-top border-4 border-success">
+      <div class="text-center mb-4">
+        <div class="em-kpi-icon mx-auto mb-2 bg-success bg-opacity-10 text-success" style="width: 60px; height: 60px; font-size: 1.8rem;">
+          <i class="bi bi-person-badge-fill"></i>
+        </div>
+        <span class="badge text-bg-success mb-2">STUDENT PORTAL &bull; LIMITED ACCESS</span>
+        <h4 class="fw-bold mb-1">Student Sign In</h4>
+        <p class="small text-muted mb-0">Register for events, join volunteer squads, view assigned tasks &amp; learn Ramanujan math.</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('student_login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Student College Email</label>
+          <input id="studentEmail" type="email" name="email" value="{{ email }}" class="form-control" placeholder="student@eventmate.edu" required />
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-semibold small">Password</label>
+          <input id="studentPassword" type="password" name="password" class="form-control" placeholder="Enter your password" required />
+        </div>
+        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold rounded-3">Sign In to Student Portal</button>
+      </form>
+
+      <div class="mt-4 pt-3 border-top">
+        <div class="small fw-bold text-muted text-uppercase mb-2">Demo Student Credentials</div>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-sm btn-outline-success text-start" onclick="fillStudentDemo('student@eventmate.edu','Student@123')">
+            <strong>Priya Dharshini:</strong> student@eventmate.edu / Student@123
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-success text-start" onclick="fillStudentDemo('vikram@eventmate.edu','Student@123')">
+            <strong>Vikram Subramanian:</strong> vikram@eventmate.edu / Student@123
+          </button>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mt-4 small">
+        <a href="{{ url_for('teacher_login') }}" class="text-decoration-none fw-semibold" style="color: #7c3aed;">
+          <i class="bi bi-arrow-left-right me-1"></i>Switch to Teacher Portal
+        </a>
+        <a href="{{ url_for('register') }}" class="text-decoration-none fw-semibold">Register</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function fillStudentDemo(email, pw) {
+  document.getElementById("studentEmail").value = email;
+  document.getElementById("studentPassword").value = pw;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Partition Visualizer — EVENTMATE{% endblock %}
+{% block page_heading %}Ramanujan Partition Visualizer{% endblock %}
+{% block page_subheading %}Priority 3 &bull; Visual Ferrers Diagrams, Conjugates, p(n) Growth Curve & Mathematical Breakdown{% endblock %}
+
+{% block content %}
+<!-- Control Bar -->
+<div class="em-card p-4 mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-bold">Enter Positive Integer n (1 – 60)</label>
+      <div class="input-group">
+        <span class="input-group-text font-mono-math fw-bold">n =</span>
+        <input id="vizNInput" type="number" class="form-control font-mono-math fw-bold fs-5" value="{{ analysis.n }}" min="1" max="60" />
+        <button id="vizComputeBtn" class="btn btn-purple px-4" type="button">Visualize</button>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="small fw-semibold text-muted mb-1">Quick Mathematical Presets:</div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(4)">n = 4 (p=5, mod 5)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(5)">n = 5 (p=7, mod 7)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(6)">n = 6 (p=11, mod 11)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(8)">n = 8 (p=22)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(10)">n = 10 (p=42)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(15)">n = 15 (p=176)</button>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-3" onclick="loadVisualizer(20)">n = 20 (p=627)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Mathematical KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Input Integer n</div>
+      <div id="vizKpiN" class="em-kpi-value font-mono-math text-primary">{{ analysis.n }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Exact Count p(n)</div>
+      <div id="vizKpiPn" class="em-kpi-value font-mono-math" style="color:#7c3aed;">{{ "{:,}".format(analysis.p_n) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Hardy–Ramanujan Est.</div>
+      <div id="vizKpiHr" class="em-kpi-value font-mono-math text-success">{{ analysis.hardy_ramanujan_estimate }}</div>
+      <div id="vizKpiErr" class="small text-muted">{{ analysis.asymptotic_error_pct }}% diff</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Ramanujan Congruence</div>
+      <div id="vizKpiCong" class="fw-bold small mt-1">
+        {% if analysis.congruences %}
+        <span class="text-success">{{ analysis.congruences[0].formula }}</span>
+        {% else %}
+        <span class="text-muted">None for n={{ analysis.n }}</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-1"><i class="bi bi-graph-up text-primary me-2"></i>Partition Count Growth Curve p(1) &hellip; p(n)</h6>
+      <div class="small text-muted mb-3">Demonstrates the super-polynomial explosion discovered by Hardy &amp; Ramanujan</div>
+      <div style="height: 260px;"><canvas id="vizGrowthChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <h6 class="fw-bold mb-1"><i class="bi bi-bar-chart-fill text-success me-2"></i>Distribution by Number of Parts (k)</h6>
+      <div class="small text-muted mb-3">How many partitions of n split into exactly k groups / categories</div>
+      <div style="height: 260px;"><canvas id="vizPartsDistChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Ferrers Diagram + Selected Partition Breakdown -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="bi bi-grid-3x3 text-primary me-2"></i>Interactive Ferrers Diagram</h5>
+          <div class="small text-muted">Click any partition on the right to visualize its dot geometry &amp; conjugate</div>
+        </div>
+        <div class="form-check form-switch">
+          <input id="vizConjugateToggle" class="form-check-input" type="checkbox" />
+          <label class="form-check-label small fw-semibold" for="vizConjugateToggle">Show Conjugate</label>
+        </div>
+      </div>
+
+      <div id="vizSelectedHeader" class="d-flex flex-wrap align-items-center gap-2 mb-3"></div>
+      <div id="vizFerrersContainer" class="ferrers-grid mb-3"></div>
+      <div id="vizBreakdownExplanation" class="math-formula-box small"></div>
+    </div>
+  </div>
+
+  <!-- All Generated Partitions List -->
+  <div class="col-lg-6">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Generated Partitions</h5>
+        <span id="vizDisplayedBadge" class="badge badge-purple"></span>
+      </div>
+      <p class="small text-muted mb-3">Click any partition chip to inspect its Ferrers diagram, percentages, and conjugate.</p>
+      <div id="vizPartitionChips" class="d-flex flex-wrap gap-2" style="max-height: 360px; overflow-y: auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Generating Function Box -->
+<div class="em-card p-4">
+  <h6 class="fw-bold mb-2"><i class="bi bi-braces text-primary me-2"></i>Euler–Ramanujan Generating Function Expansion</h6>
+  <div class="math-formula-box font-mono-math small">
+    <div><strong>Product Form:</strong> 1 / [<span id="vizGenFactors"></span>]</div>
+    <div class="mt-2"><strong>Series Expansion:</strong> <span id="vizGenPoly" class="text-primary fw-bold"></span></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentAnalysis = {{ analysis | tojson }};
+let selectedPartIndex = 0;
+
+function renderFerrers(partObj) {
+  if (!partObj) return;
+  const showConj = document.getElementById("vizConjugateToggle").checked;
+  const arr = showConj ? partObj.conjugate : partObj.parts;
+  const expr = showConj ? partObj.conjugate_expression : partObj.expression;
+
+  document.getElementById("vizSelectedHeader").innerHTML = `
+    <span class="badge badge-purple fs-6 font-mono-math">${currentAnalysis.n} = ${expr}</span>
+    <span class="badge text-bg-light border">${arr.length} part(s)</span>
+    ${partObj.is_self_conjugate ? '<span class="badge text-bg-success">Self-Conjugate!</span>' : ''}
+    ${partObj.is_distinct ? '<span class="badge text-bg-info">Distinct Parts</span>' : ''}
+    ${showConj ? '<span class="badge text-bg-warning">Conjugate (Transposed)</span>' : ''}
+  `;
+
+  const grid = document.getElementById("vizFerrersContainer");
+  grid.innerHTML = arr.map((rowLen, rIdx) => {
+    const color = EMCharts.PALETTE[rIdx % EMCharts.PALETTE.length];
+    const dots = Array.from({ length: Math.min(rowLen, 40) })
+      .map(() => `<span class="ferrers-dot" style="background:${color};"></span>`)
+      .join("");
+    const extra = rowLen > 40 ? `<span class="small text-muted">+${rowLen - 40}</span>` : "";
+    return `<div class="ferrers-row"><span class="ferrers-label">${rowLen}</span>${dots}${extra}</div>`;
+  }).join("");
+
+  document.getElementById("vizBreakdownExplanation").innerHTML = `
+    <div><strong>Mathematical Explanation:</strong> ${partObj.explanation}</div>
+    <div class="mt-2"><strong>Share Percentages:</strong> ${partObj.percentages.map(p => `<span class="badge bg-white text-dark border me-1">${p}%</span>`).join("")}</div>
+    <div class="mt-1 text-muted"><strong>Balance Score:</strong> ${partObj.balance_score}% &bull; <strong>Conjugate:</strong> <span class="font-mono-math">${partObj.conjugate_expression}</span></div>
+  `;
+}
+
+function renderAnalysisUI(data) {
+  currentAnalysis = data;
+  selectedPartIndex = 0;
+
+  document.getElementById("vizNInput").value = data.n;
+  document.getElementById("vizKpiN").textContent = data.n;
+  document.getElementById("vizKpiPn").textContent = data.p_n.toLocaleString();
+  document.getElementById("vizKpiHr").textContent = data.hardy_ramanujan_estimate.toLocaleString();
+  document.getElementById("vizKpiErr").textContent = `${data.asymptotic_error_pct}% asymptotic diff`;
+
+  const congEl = document.getElementById("vizKpiCong");
+  if (data.congruences.length > 0) {
+    congEl.innerHTML = data.congruences.map(c => `<div class="text-success">${c.formula}</div>`).join("");
+  } else {
+    congEl.innerHTML = `<span class="text-muted">No mod 5/7/11 congruence for n=${data.n}</span>`;
+  }
+
+  document.getElementById("vizDisplayedBadge").textContent =
+    data.truncated ? `Showing ${data.displayed_count} of ${data.p_n.toLocaleString()}` : `All ${data.p_n} partitions`;
+
+  const chipsEl = document.getElementById("vizPartitionChips");
+  chipsEl.innerHTML = data.partitions.map((p, i) => `
+    <button type="button" class="partition-chip ${i === 0 ? 'selected' : ''}" onclick="selectPartition(${i}, this)">
+      <span class="text-muted small">#${p.index}</span> ${p.expression}
+    </button>
+  `).join("");
+
+  document.getElementById("vizGenFactors").textContent = data.generating_function.factors;
+  document.getElementById("vizGenPoly").textContent = data.generating_function.polynomial;
+
+  EMCharts.renderLineChart("vizGrowthChart", data.growth_labels, data.growth_values, "Exact p(k)");
+  EMCharts.renderBarChart("vizPartsDistChart", data.parts_distribution_labels.map(k => `${k} parts`), [
+    {
+      label: `Partitions of ${data.n} with k parts`,
+      data: data.parts_distribution_values,
+      backgroundColor: "#7C3AED",
+      borderRadius: 6,
+    }
+  ]);
+
+  if (data.partitions.length > 0) {
+    renderFerrers(data.partitions[0]);
+  }
+}
+
+function selectPartition(idx, btnEl) {
+  selectedPartIndex = idx;
+  document.querySelectorAll("#vizPartitionChips .partition-chip").forEach(b => b.classList.remove("selected"));
+  if (btnEl) btnEl.classList.add("selected");
+  renderFerrers(currentAnalysis.partitions[idx]);
+}
+
+async function loadVisualizer(nVal) {
+  const n = nVal || parseInt(document.getElementById("vizNInput").value, 10);
+  if (isNaN(n) || n < 1 || n > 60) {
+    showToast("Please enter an integer n between 1 and 60.", "warning");
+    return;
+  }
+  try {
+    const data = await eventmatePost("/api/partition/analyze", { n, limit: 150 });
+    renderAnalysisUI(data);
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("vizComputeBtn").addEventListener("click", () => loadVisualizer());
+  document.getElementById("vizNInput").addEventListener("keypress", (e) => { if (e.key === "Enter") loadVisualizer(); });
+  document.getElementById("vizConjugateToggle").addEventListener("change", () => renderFerrers(currentAnalysis.partitions[selectedPartIndex]));
+  renderAnalysisUI(currentAnalysis);
+});
+</script>
+{% endblock %}

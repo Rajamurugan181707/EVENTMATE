@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}Smart Budget Partitioner — EVENTMATE{% endblock %}
+{% block page_heading %}Smart Budget Partitioner{% endblock %}
+{% block page_subheading %}Priority 1 &bull; Apply Ramanujan's p(n) with real-world constraints to allocate event budgets{% endblock %}
+
+{% block content %}
+<!-- Event Selector & Quick Budget KPIs -->
+<div class="em-card p-3 mb-4">
+  <form method="GET" action="{{ url_for('budget_page') }}" class="row g-2 align-items-center">
+    <div class="col-md-6">
+      <label class="form-label small fw-semibold mb-1">Active Event for Budget Partitioning</label>
+      <select name="event_id" class="form-select" onchange="this.form.submit()">
+        {% for ev in events %}
+        <option value="{{ ev.id }}" {% if selected_event and selected_event.id == ev.id %}selected{% endif %}>
+          {{ ev.title }} ({{ ev.event_date }} &bull; ₹{{ "{:,}".format(ev.available_budget) }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if selected_event %}
+    <div class="col-md-6 d-flex flex-wrap justify-content-md-end gap-2 mt-3 mt-md-4">
+      <a href="{{ url_for('export_budget_report', event_id=selected_event.id) }}" class="btn btn-outline-primary btn-sm rounded-3">
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Download CSV Report
+      </a>
+      <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" onclick="window.print()">
+        <i class="bi bi-printer me-1"></i>Print Budget Sheet
+      </button>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Budget KPI Strip -->
+{% if selected_event %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Total Event Budget</div>
+      <div class="em-kpi-value font-mono-math text-primary">₹{{ "{:,}".format(budget_record.total_budget if budget_record else selected_event.available_budget) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Allocated via Partition</div>
+      <div class="em-kpi-value font-mono-math" style="color:#7c3aed;">₹{{ "{:,}".format(total_allocated) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Actual Spent</div>
+      <div class="em-kpi-value font-mono-math text-warning">₹{{ "{:,}".format(total_actual) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Remaining Balance</div>
+      <div class="em-kpi-value font-mono-math {% if remaining < 0 %}text-danger{% else %}text-success{% endif %}">₹{{ "{:,}".format(remaining) }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- FEATURE 1: RAMANUJAN SMART BUDGET PARTITIONER -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-cpu-fill text-primary me-2"></i>Partition Parameters</h5>
+        <span class="badge badge-purple">Ramanujan DP Engine</span>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Total Budget (₹)</label>
+          <input id="bpTotalBudget" type="number" class="form-control font-mono-math fw-bold"
+                 value="{{ budget_record.total_budget if budget_record else (selected_event.available_budget if selected_event else 5000) }}"
+                 min="500" step="100" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Mathematical Unit Step (₹)</label>
+          <input id="bpUnitSize" type="number" class="form-control font-mono-math"
+                 value="{{ budget_record.unit_size if budget_record else 500 }}"
+                 min="50" step="50" />
+          <div class="form-text">Defines integer n = Budget / Unit</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Min Expense / Category (₹)</label>
+          <input id="bpMinCat" type="number" class="form-control font-mono-math"
+                 value="{{ budget_record.min_amount if budget_record else 500 }}" min="0" step="100" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold">Max Expense / Category (₹)</label>
+          <input id="bpMaxCat" type="number" class="form-control font-mono-math"
+                 value="{{ budget_record.max_amount if budget_record else 2500 }}" min="100" step="100" />
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Expense Categories (comma-separated, determines # of parts k)</label>
+          <input id="bpCategories" type="text" class="form-control"
+                 value="{{ (budget_record.categories | join(', ')) if budget_record and budget_record.categories else 'Food, Decoration, Certificates, Transportation, Miscellaneous' }}" />
+          <div class="form-text">Order categories from highest priority to lowest priority.</div>
+        </div>
+      </div>
+
+      <button id="bpGenerateBtn" type="button" class="btn btn-purple w-100 py-2 mt-3">
+        <i class="bi bi-lightning-charge-fill me-1"></i>Generate Budget Partitions
+      </button>
+
+      <!-- Mathematical Summary Box -->
+      <div id="bpMathSummary" class="math-formula-box mt-3 small d-none">
+        <div class="d-flex justify-content-between mb-1">
+          <span>Integer Units (n):</span>
+          <strong id="bpUnitsDisplay" class="font-mono-math"></strong>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+          <span>Unrestricted Ramanujan p(n):</span>
+          <strong id="bpUnrestrictedDisplay" class="font-mono-math text-primary"></strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Constrained Practical Plans p<sub>C</sub>(n):</span>
+          <strong id="bpConstrainedDisplay" class="font-mono-math text-success"></strong>
+        </div>
+        <p id="bpMathNote" class="mb-0 text-muted"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generated Budget Allocations + Compare Selection -->
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">Generated Practical Budget Distributions</h5>
+          <div class="small text-muted">Check 2–4 plans to compare side-by-side, or save your preferred allocation</div>
+        </div>
+        <button id="bpCompareBtn" type="button" class="btn btn-sm btn-navy" disabled>
+          <i class="bi bi-columns-gap me-1"></i>Compare Selected (<span id="bpCompareCount">0</span>)
+        </button>
+      </div>
+
+      <div id="bpAllocationsList" style="max-height: 460px; overflow-y: auto;">
+        <div class="text-center text-muted py-5 small">
+          Click <strong>Generate Budget Partitions</strong> to run Ramanujan's integer partition algorithm on your event budget.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Side-by-Side Comparison Studio (Hidden until 2+ selected) -->
+<div id="bpComparisonCard" class="em-card p-4 mb-4 d-none">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Budget Partition Comparison</h5>
+      <div id="bpComparisonRec" class="small text-success fw-semibold"></div>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('bpComparisonCard').classList.add('d-none')">Close</button>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div style="height: 280px;"><canvas id="bpCompareChart"></canvas></div>
+    </div>
+    <div class="col-lg-5">
+      <div id="bpCompareTable" class="table-responsive small"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Actual Spending Tracker & Chart -->
+{% if selected_event %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-receipt text-success me-2"></i>Saved Budget Allocation & Actual Spending</h5>
+      {% if expenses %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="text-end">Allocated</th>
+              <th class="text-end">Actual Spent</th>
+              <th class="text-end">Balance</th>
+              {% if is_teacher %}<th class="no-print">Update Spend</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for ex in expenses %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ ex.category }}</div>
+                <div class="text-muted" style="font-size:0.75rem;">{{ ex.description }}</div>
+              </td>
+              <td class="text-end font-mono-math fw-semibold">₹{{ "{:,}".format(ex.allocated_amount) }}</td>
+              <td class="text-end font-mono-math">₹{{ "{:,}".format(ex.actual_amount) }}</td>
+              <td class="text-end font-mono-math {% if ex.allocated_amount - ex.actual_amount < 0 %}text-danger{% else %}text-success{% endif %}">
+                ₹{{ "{:,}".format(ex.allocated_amount - ex.actual_amount) }}
+              </td>
+              {% if is_teacher %}
+              <td class="no-print">
+                <form method="POST" action="{{ url_for('update_expense', expense_id=ex.id) }}" class="d-flex gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <input type="hidden" name="event_id" value="{{ selected_event.id }}" />
+                  <input type="hidden" name="description" value="{{ ex.description }}" />
+                  <input type="number" name="actual_amount" value="{{ ex.actual_amount }}" min="0" class="form-control form-control-sm font-mono-math" style="width: 92px;" />
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No saved budget breakdown for this event yet. Generate a partition above and click <strong>Save to Event</strong>.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Current Budget Distribution</h5>
+      <div style="height: 270px;"><canvas id="savedBudgetDoughnut"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ACTIVE_EVENT_ID = {{ selected_event.id if selected_event else 'null' }};
+const CAN_SAVE_BUDGET = {{ 'true' if is_teacher else 'false' }};
+let latestBudgetData = null;
+let selectedCompareIndices = new Set();
+
+async function runBudgetPartitioner() {
+  const total_budget = parseInt(document.getElementById("bpTotalBudget").value, 10);
+  const unit_size = parseInt(document.getElementById("bpUnitSize").value, 10);
+  const min_per_category = parseInt(document.getElementById("bpMinCat").value, 10) || 0;
+  const max_per_category = parseInt(document.getElementById("bpMaxCat").value, 10) || null;
+  const categories = document.getElementById("bpCategories").value.split(",").map(s => s.trim()).filter(Boolean);
+
+  try {
+    const res = await eventmatePost("/api/partition/budget", {
+      total_budget,
+      unit_size,
+      min_per_category,
+      max_per_category,
+      categories,
+    });
+    latestBudgetData = res;
+    selectedCompareIndices.clear();
+    updateCompareBtn();
+
+    document.getElementById("bpMathSummary").classList.remove("d-none");
+    document.getElementById("bpUnitsDisplay").textContent = `n = ${res.n_units} (₹${res.unit_size.toLocaleString("en-IN")}/unit)`;
+    document.getElementById("bpUnrestrictedDisplay").textContent = `p(${res.n_units}) = ${res.unrestricted_count.toLocaleString()}`;
+    document.getElementById("bpConstrainedDisplay").textContent = `${res.constrained_count.toLocaleString()} (${res.reduction_percentage}% filtered)`;
+    document.getElementById("bpMathNote").textContent = res.mathematical_note;
+
+    const listEl = document.getElementById("bpAllocationsList");
+    if (res.allocations.length === 0) {
+      listEl.innerHTML = `<div class="alert alert-warning small">No integer partitions satisfy these min/max category constraints. Try relaxing Min or Max expense bounds.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = res.allocations.map((alloc, idx) => `
+      <div class="border rounded-3 p-3 mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <input type="checkbox" class="form-check-input" onchange="toggleCompare(${idx}, this)" />
+            <span class="badge badge-purple">#${alloc.rank} ${alloc.tag}</span>
+            <span class="font-mono-math fw-bold small">${alloc.unit_expression}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge text-bg-light border">Balance: ${alloc.balance_score}%</span>
+            ${CAN_SAVE_BUDGET && ACTIVE_EVENT_ID ? `<button class="btn btn-sm btn-success rounded-3" onclick="saveBudgetAllocation(${idx})"><i class="bi bi-check2-circle me-1"></i>Save to Event</button>` : ""}
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-1 mb-2">
+          ${alloc.breakdown.map(b => `<span class="badge bg-light text-dark border small"><strong>${b.category}:</strong> ₹${b.amount.toLocaleString("en-IN")} (${b.percentage}%)</span>`).join("")}
+        </div>
+        <div class="text-muted" style="font-size:0.78rem;">${alloc.explanation}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+function toggleCompare(idx, checkbox) {
+  if (checkbox.checked) {
+    if (selectedCompareIndices.size >= 4) {
+      checkbox.checked = false;
+      showToast("You can compare up to 4 budget partitions at a time.", "warning");
+      return;
+    }
+    selectedCompareIndices.add(idx);
+  } else {
+    selectedCompareIndices.delete(idx);
+  }
+  updateCompareBtn();
+}
+
+function updateCompareBtn() {
+  const btn = document.getElementById("bpCompareBtn");
+  document.getElementById("bpCompareCount").textContent = selectedCompareIndices.size;
+  btn.disabled = selectedCompareIndices.size < 2;
+}
+
+async function runBudgetComparison() {
+  if (!latestBudgetData || selectedCompareIndices.size < 2) return;
+  const chosen = Array.from(selectedCompareIndices).map(i => latestBudgetData.allocations[i]);
+  try {
+    const res = await eventmatePost("/api/partition/compare", {
+      partitions: chosen.map(a => a.unit_partition),
+      unit_value: latestBudgetData.unit_size,
+      labels: latestBudgetData.categories,
+      names: chosen.map(a => `Plan #${a.rank} (${a.tag})`),
+    });
+    document.getElementById("bpComparisonCard").classList.remove("d-none");
+    document.getElementById("bpComparisonRec").textContent = `Most mathematically balanced alternative: ${res.most_balanced}`;
+
+    const datasets = res.options.map((opt, idx) => ({
+      label: opt.name,
+      data: opt.amounts,
+      backgroundColor: EMCharts.PALETTE[idx % EMCharts.PALETTE.length],
+      borderRadius: 5,
+    }));
+    EMCharts.renderBarChart("bpCompareChart", latestBudgetData.categories, datasets);
+
+    document.getElementById("bpCompareTable").innerHTML = `
+      <table class="table table-sm mb-2">
+        <thead><tr><th>Option</th><th>Spread</th><th>Std Dev</th><th>Balance</th></tr></thead>
+        <tbody>
+          ${res.options.map(o => `
+            <tr>
+              <td class="fw-semibold">${o.name}</td>
+              <td class="font-mono-math">₹${o.spread.toLocaleString("en-IN")}</td>
+              <td class="font-mono-math">₹${o.std_dev}</td>
+              <td><span class="badge badge-purple">${o.balance_score}%</span></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      ${res.differences.map(d => `<div class="small text-muted mb-1"><strong>${d.pair}:</strong> ${d.recommendation}</div>`).join("")}
+    `;
+    document.getElementById("bpComparisonCard").scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function saveBudgetAllocation(idx) {
+  if (!latestBudgetData || !ACTIVE_EVENT_ID) return;
+  const alloc = latestBudgetData.allocations[idx];
+  try {
+    const res = await eventmatePost("/api/partition/budget/save", {
+      event_id: ACTIVE_EVENT_ID,
+      total_budget: latestBudgetData.total_budget,
+      unit_size: latestBudgetData.unit_size,
+      categories: latestBudgetData.categories,
+      amounts: alloc.amounts,
+      unit_partition: alloc.unit_partition,
+      min_per_category: latestBudgetData.min_per_category,
+      max_per_category: latestBudgetData.max_per_category,
+      unrestricted_count: latestBudgetData.unrestricted_count,
+      constrained_count: latestBudgetData.constrained_count,
+      explanation: alloc.explanation,
+    });
+    showToast(res.message, "success");
+    setTimeout(() => window.location.reload(), 900);
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("bpGenerateBtn").addEventListener("click", runBudgetPartitioner);
+  document.getElementById("bpCompareBtn").addEventListener("click", runBudgetComparison);
+  runBudgetPartitioner();
+
+  {% if expenses %}
+  EMCharts.renderDoughnutChart(
+    "savedBudgetDoughnut",
+    {{ expenses | map(attribute='category') | list | tojson }},
+    {{ expenses | map(attribute='allocated_amount') | list | tojson }}
+  );
+  {% endif %}
+});
+</script>
+{% endblock %}

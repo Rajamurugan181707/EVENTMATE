@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %}Task Partitioner & Management — EVENTMATE{% endblock %}
+{% block page_heading %}{% if is_teacher %}Task Partitioner &amp; Management{% else %}My Assigned Tasks{% endif %}{% endblock %}
+{% block page_subheading %}{% if is_teacher %}Generate task workload partitions, assign teams, and track completion{% else %}View and update progress on tasks assigned to you or your volunteer team{% endif %}{% endblock %}
+
+{% block content %}
+<!-- Event Filter + Task KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="em-card p-3 h-100">
+      <form method="GET" action="{{ url_for('tasks_page') }}" class="row g-2 align-items-end">
+        <div class="col-7">
+          <label class="form-label small fw-semibold mb-1">Filter by Event</label>
+          <select name="event_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Events</option>
+            {% for ev in events %}
+            <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-5">
+          <label class="form-label small fw-semibold mb-1">Status</label>
+          <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="all" {% if status_filter=='all' %}selected{% endif %}>All Statuses</option>
+            <option value="pending" {% if status_filter=='pending' %}selected{% endif %}>Pending</option>
+            <option value="in_progress" {% if status_filter=='in_progress' %}selected{% endif %}>In Progress</option>
+            <option value="completed" {% if status_filter=='completed' %}selected{% endif %}>Completed</option>
+          </select>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Pending / Active Tasks</div>
+      <div class="em-kpi-value text-warning">{{ pending_tasks|length }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="em-kpi-card">
+      <div class="em-kpi-label">Completed Tasks</div>
+      <div class="em-kpi-value text-success">{{ completed_tasks|length }}</div>
+    </div>
+  </div>
+</div>
+
+{% if is_teacher %}
+<!-- FEATURE 3: TASK PARTITION GENERATOR (TEACHER FULL ACCESS ONLY) -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="em-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-diagram-2-fill text-primary me-2"></i>Task Partition Generator</h5>
+        <span class="badge badge-purple">p(T) Workloads</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Total Tasks (T)</label>
+          <input id="tpTotal" type="number" class="form-control font-mono-math fw-bold" value="{{ tasks|length if tasks|length > 0 else 6 }}" min="1" max="100" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold"># of Teams (optional)</label>
+          <input id="tpTeams" type="number" class="form-control font-mono-math" value="3" min="1" placeholder="Any" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Min Tasks / Team</label>
+          <input id="tpMin" type="number" class="form-control font-mono-math" value="1" min="1" />
+        </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Max Tasks / Team</label>
+          <input id="tpMax" type="number" class="form-control font-mono-math" value="4" min="1" />
+        </div>
+        <div class="col-12">
+          <label class="form-label small fw-semibold">Apply Workload To Event</label>
+          <select id="tpApplyEvent" class="form-select form-select-sm">
+            {% for ev in events %}
+            <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <button id="tpGenerateBtn" type="button" class="btn btn-purple w-100 mt-3">Generate Task Partitions</button>
+
+      <div id="tpSummary" class="math-formula-box small mt-3 d-none">
+        <div><strong>Unrestricted p(T):</strong> <span id="tpUnrestricted" class="font-mono-math text-primary"></span></div>
+        <div><strong>Constrained Splits:</strong> <span id="tpConstrained" class="font-mono-math text-success"></span></div>
+        <div id="tpNote" class="text-muted mt-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="em-card p-4 h-100">
+      <h5 class="fw-bold mb-2">Possible Task Groupings</h5>
+      <div id="tpResults" style="max-height: 360px; overflow-y: auto;"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Create Task + Task Boards -->
+<div class="row g-4">
+  {% if is_teacher %}
+  <div class="col-lg-4">
+    <div class="em-card p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-2"></i>Create New Task</h6>
+      <form method="POST" action="{{ url_for('tasks_page', event_id=selected_event_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <input type="hidden" name="action" value="create" />
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Event *</label>
+          <select name="event_id" class="form-select form-select-sm" required>
+            {% for ev in events %}
+            <option value="{{ ev.id }}" {% if selected_event_id == ev.id %}selected{% endif %}>{{ ev.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Task Title *</label>
+          <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g., Stage Mic Testing" required />
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Description</label>
+          <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Deadline *</label>
+            <input type="date" name="deadline" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Priority</label>
+            <select name="priority" class="form-select form-select-sm">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Assign Volunteer Group</label>
+          <select name="assigned_group_id" class="form-select form-select-sm">
+            <option value="">-- Optional --</option>
+            {% for g in groups %}
+            <option value="{{ g.id }}">{{ g.group_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Assign Individual Volunteer</label>
+          <select name="assigned_volunteer_id" class="form-select form-select-sm">
+            <option value="">-- Optional --</option>
+            {% for v in volunteers %}
+            <option value="{{ v.id }}">{{ v.full_name }} ({{ v.event_title[:20] }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-purple btn-sm w-100">Add Task</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{{ 8 if is_teacher else 12 }}">
+    <div class="em-card p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-list-task text-success me-2"></i>Event Tasks ({{ tasks|length }})</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead>
+            <tr><th>Task</th><th>Event</th><th>Assigned To</th><th>Deadline</th><th>Priority</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for t in tasks %}
+            <tr>
+              <td>
+                <div class="fw-semibold {% if t.status=='completed' %}text-decoration-line-through text-muted{% endif %}">{{ t.title }}</div>
+                <div class="text-muted" style="font-size:0.74rem;">{{ t.description }}</div>
+              </td>
+              <td>{{ t.event_title[:24] }}</td>
+              <td>{{ t.group_name or t.volunteer_name or 'Unassigned' }}</td>
+              <td>{{ t.deadline }}</td>
+              <td>
+                <span class="badge {% if t.priority=='urgent' %}text-bg-danger{% elif t.priority=='high' %}text-bg-warning{% elif t.priority=='medium' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">
+                  {{ t.priority|title }}
+                </span>
+              </td>
+              <td>
+                <form method="POST" action="{{ url_for('tasks_page') }}" class="d-flex gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <input type="hidden" name="action" value="update_status" />
+                  <input type="hidden" name="task_id" value="{{ t.id }}" />
+                  <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="pending" {% if t.status=='pending' %}selected{% endif %}>Pending</option>
+                    <option value="in_progress" {% if t.status=='in_progress' %}selected{% endif %}>In Progress</option>
+                    <option value="completed" {% if t.status=='completed' %}selected{% endif %}>Completed</option>
+                  </select>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No tasks found for this filter.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if is_teacher %}
+<script>
+const CAN_APPLY_TASKS = true;
+let latestTaskData = null;
+
+async function runTaskPartitioner() {
+  const payload = {
+    total_tasks: parseInt(document.getElementById("tpTotal").value, 10),
+    num_teams: document.getElementById("tpTeams").value ? parseInt(document.getElementById("tpTeams").value, 10) : null,
+    min_tasks_per_team: parseInt(document.getElementById("tpMin").value, 10) || 1,
+    max_tasks_per_team: document.getElementById("tpMax").value ? parseInt(document.getElementById("tpMax").value, 10) : null,
+  };
+  try {
+    const res = await eventmatePost("/api/partition/tasks", payload);
+    latestTaskData = res;
+    document.getElementById("tpSummary").classList.remove("d-none");
+    document.getElementById("tpUnrestricted").textContent = `p(${res.total_tasks}) = ${res.unrestricted_count.toLocaleString()}`;
+    document.getElementById("tpConstrained").textContent = `${res.constrained_count.toLocaleString()} plans`;
+    document.getElementById("tpNote").textContent = res.mathematical_note;
+
+    const list = document.getElementById("tpResults");
+    if (res.plans.length === 0) {
+      list.innerHTML = `<div class="alert alert-warning small">No valid task partitions match these team constraints.</div>`;
+      return;
+    }
+    list.innerHTML = res.plans.map((p, i) => `
+      <div class="border rounded-3 p-3 mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+          <div>
+            <span class="font-mono-math fw-bold">${p.expression}</span>
+            <span class="badge badge-purple ms-1">${p.num_teams} team(s)</span>
+            <span class="badge text-bg-light border ms-1">${p.workload_label}</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted">Balance: <strong>${p.balance_score}%</strong></span>
+            ${CAN_APPLY_TASKS ? `<button class="btn btn-sm btn-purple" onclick="applyTaskPartition(${i})">Assign to Teams</button>` : ""}
+          </div>
+        </div>
+        <div class="small text-muted">${p.explanation}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function applyTaskPartition(idx) {
+  if (!latestTaskData) return;
+  const plan = latestTaskData.plans[idx];
+  const evSelect = document.getElementById("tpApplyEvent");
+  if (!evSelect) return;
+  try {
+    const res = await eventmatePost("/api/partition/tasks/apply", {
+      event_id: parseInt(evSelect.value, 10),
+      parts: plan.parts,
+      constrained_count: latestTaskData.constrained_count,
+      constraints: latestTaskData.constraints,
+      explanation: plan.explanation,
+    });
+    showToast(res.message, "success");
+    setTimeout(() => window.location.reload(), 900);
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("tpGenerateBtn").addEventListener("click", runTaskPartitioner);
+  runTaskPartitioner();
+});
+</script>
+{% endif %}
+{% endblock %}

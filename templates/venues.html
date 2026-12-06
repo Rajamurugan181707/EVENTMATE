@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Venue Management — EVENTMATE{% endblock %}
+{% block page_heading %}Venue Management{% endblock %}
+{% block page_subheading %}Manage college auditoriums, labs, seminar halls, and availability{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="row g-3">
+      {% for v in venues %}
+      <div class="col-md-6">
+        <div class="em-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <h6 class="fw-bold mb-0">{{ v.name }}</h6>
+            <span class="badge {% if v.is_available %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+              {{ 'Available' if v.is_available else 'Booked/Closed' }}
+            </span>
+          </div>
+          <div class="small text-muted mb-2"><i class="bi bi-building me-1"></i>{{ v.building }}</div>
+          <div class="small mb-2"><strong>Capacity:</strong> {{ v.capacity }} seats &bull; <strong>Scheduled Events:</strong> {{ v.scheduled_events }}</div>
+          <p class="small text-muted flex-grow-1 mb-3">{{ v.facilities or 'Standard campus equipment' }}</p>
+          {% if is_teacher %}
+          <form method="POST" action="{{ url_for('venues_page') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <input type="hidden" name="action" value="toggle" />
+            <input type="hidden" name="venue_id" value="{{ v.id }}" />
+            <button type="submit" class="btn btn-sm btn-outline-primary rounded-3">
+              Toggle Availability
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if is_teacher %}
+    <div class="em-card p-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-2"></i>Add Campus Venue</h6>
+      <form method="POST" action="{{ url_for('venues_page') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <input type="hidden" name="action" value="create" />
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Venue Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="e.g., Hardy Conference Room" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Building / Block *</label>
+          <input type="text" name="building" class="form-control" placeholder="e.g., Science Block B" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Seating Capacity *</label>
+          <input type="number" name="capacity" class="form-control" min="10" value="150" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Facilities</label>
+          <textarea name="facilities" rows="2" class="form-control" placeholder="Projector, Wi-Fi, Sound System..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-purple w-100">Add Venue</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="em-card p-4">
+      <h6 class="fw-bold">Venue Directory</h6>
+      <p class="small text-muted mb-0">Contact an Event Organizer or Admin to reserve or add campus venues.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
