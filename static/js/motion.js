@@ -22,6 +22,36 @@
       requestAnimationFrame(tick);
     });
 
+    // live countdown chips: data-at / data-end are "YYYY-MM-DDTHH:MM" in local time
+    const chips = document.querySelectorAll(".em-countdown[data-at]");
+    const pad = (n) => String(n).padStart(2, "0");
+    const paint = () => chips.forEach((el) => {
+      const at = new Date(el.dataset.at), end = new Date(el.dataset.end || el.dataset.at), now = Date.now();
+      if (isNaN(at)) return;
+      let ms = at - now, txt, cls = "";
+      if (ms > 0) {
+        const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+        txt = d > 0 ? `Starts in ${d}d ${pad(h)}h ${pad(m)}m` : `Starts in ${pad(h)}:${pad(m)}:${pad(s)}`;
+        if (d === 0) cls = "is-soon";
+      } else if (now < end) { txt = "Live now"; cls = "is-live"; }
+      else { txt = "Ended"; cls = "is-past"; }
+      el.textContent = txt;
+      el.className = el.className.replace(/\bis-\w+/g, "").trim() + (cls ? " " + cls : "");
+    });
+    if (chips.length) { paint(); setInterval(paint, 1000); }
+
+    // chart skeletons: shimmer until Chart.js has drawn into the canvas (gives up after 8s)
+    document.querySelectorAll("canvas[id]").forEach((cv) => {
+      const box = cv.parentElement; box.classList.add("em-skel");
+      const t0 = performance.now();
+      const check = () => {
+        const drawn = window.Chart && Chart.getChart && Chart.getChart(cv);
+        if (drawn || performance.now() - t0 > 8000) { box.classList.remove("em-skel"); box.classList.add("em-skel-done"); }
+        else setTimeout(check, 120);
+      };
+      setTimeout(check, still ? 0 : 350);
+    });
+
     if (still) return;
 
     // magnetic pull on large buttons

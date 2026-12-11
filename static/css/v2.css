@@ -298,3 +298,75 @@ body::after {
   background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.16), transparent 70%);
 }
 @media (hover: none) { body::after { display: none; } }
+
+/* ---------- Countdown chip (motion.js fills it) ---------- */
+.em-countdown:empty { display: none; }
+.em-countdown { display: inline-flex; align-items: center; gap: .45rem; font-family: 'Geist Mono', monospace; font-size: .76rem; font-weight: 700; letter-spacing: .02em; padding: .3rem .7rem; border-radius: 999px; background: var(--ink); color: var(--lime); }
+.em-countdown::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.em-countdown.is-soon::before, .em-countdown.is-live::before { animation: em-blink 1.2s ease-in-out infinite; }
+.em-countdown.is-live { background: var(--coral-text); color: #fff; }
+.em-countdown.is-past { background: var(--em-surface-alt); color: var(--em-muted); }
+.em-countdown-lg { font-size: .9rem; padding: .45rem .9rem; }
+[data-theme="dark"] .em-countdown { background: rgba(198,244,50,.12); }
+@keyframes em-blink { 50% { opacity: .25; } }
+
+/* ---------- Chart loading skeleton ---------- */
+.em-skel { position: relative; }
+.em-skel canvas { opacity: 0; }
+.em-skel::after {
+  content: ""; position: absolute; inset: 0; border-radius: 14px;
+  background:
+    linear-gradient(90deg, transparent 0, rgba(255,255,255,.55) 50%, transparent 100%) -100% 0 / 50% 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--em-surface-alt) 0 9%, transparent 9% 14%);
+  -webkit-mask: linear-gradient(to top, #000 0 100%); mask: linear-gradient(to top, #000 0 100%);
+  clip-path: polygon(0 100%, 0 60%, 14% 60%, 14% 35%, 28% 35%, 28% 70%, 42% 70%, 42% 20%, 56% 20%, 56% 50%, 70% 50%, 70% 30%, 84% 30%, 84% 55%, 100% 55%, 100% 100%);
+  animation: em-shimmer 1.3s linear infinite;
+}
+[data-theme="dark"] .em-skel::after { background: linear-gradient(90deg, transparent 0, rgba(255,255,255,.08) 50%, transparent 100%) -100% 0 / 50% 100% no-repeat, repeating-linear-gradient(90deg, var(--em-surface-alt) 0 9%, transparent 9% 14%); }
+.em-skel-done canvas { animation: em-rise .5s var(--ease) both; }
+@keyframes em-shimmer { to { background-position: 200% 0, 0 0; } }
+
+/* ---------- Empty states ---------- */
+.em-empty { text-align: center; padding: 1.6rem 1rem; border: 1.5px dashed var(--em-border); border-radius: 16px; background: var(--em-surface-alt); color: var(--em-muted) !important; }
+.em-empty::before {
+  content: ""; display: block; width: 46px; height: 38px; margin: 0 auto .8rem;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 10px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 14px / 55% 10px no-repeat,
+    linear-gradient(var(--lime), var(--lime)) 0 28px / 78% 10px no-repeat;
+  border-radius: 5px; opacity: .85;
+}
+[data-theme="dark"] .em-empty::before { filter: invert(1) hue-rotate(180deg); }
+.em-empty > .bi { display: none !important; }
+.em-empty-row { color: var(--em-muted) !important; font-style: normal; }
+.em-empty-row::before { content: "∅  "; font-family: 'Geist Mono', monospace; color: var(--coral-text); }
+
+/* ---------- Page transitions: circle reveal from the click, old page sinks back ---------- */
+@view-transition { navigation: auto; }
+.em-sidebar { view-transition-name: em-sidebar; }
+.em-topbar { view-transition-name: em-topbar; }
+.em-pagehead { view-transition-name: em-pagehead; }
+.em-pagehead-title { view-transition-name: em-pagetitle; }
+::view-transition-group(em-sidebar), ::view-transition-group(em-topbar) { animation: none; z-index: 3; }
+::view-transition-old(em-sidebar), ::view-transition-new(em-sidebar),
+::view-transition-old(em-topbar), ::view-transition-new(em-topbar) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(em-pagehead), ::view-transition-group(em-pagetitle) { animation-duration: .7s; animation-timing-function: var(--ease); z-index: 2; }
+::view-transition-old(root) { animation: em-vt-sink .7s var(--ease) both; }
+::view-transition-new(root) { animation: em-vt-reveal .8s cubic-bezier(.7,0,.2,1) both; }
+/* the lime ring that rides the edge of the reveal */
+::view-transition-image-pair(root) { isolation: auto; }
+html::view-transition { background: var(--ink); }
+@keyframes em-vt-sink { to { transform: scale(.92); filter: blur(6px) brightness(.55); opacity: .6; border-radius: 28px; } }
+@keyframes em-vt-reveal {
+  from { clip-path: circle(0 at var(--vx, 50%) var(--vy, 40%)); filter: drop-shadow(0 0 0 var(--lime)); }
+  60%  { filter: drop-shadow(0 0 22px rgba(198,244,50,.7)); }
+  to   { clip-path: circle(150vmax at var(--vx, 50%) var(--vy, 40%)); filter: drop-shadow(0 0 0 transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+/* phones: the header band already shows the title, so free the top bar for its buttons */
+@media (max-width: 575.98px) {
+  .em-topbar .fs-6 { display: none; }
+  .em-pagehead { border-radius: 20px; }
+}

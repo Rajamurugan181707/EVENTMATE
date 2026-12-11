@@ -106,7 +106,7 @@
             <span class="badge {% if t.status=='completed' %}text-bg-success{% else %}text-bg-warning{% endif %}">{{ t.status|title }}</span>
           </div>
           {% else %}
-          <p class="small text-muted mb-0">No tasks assigned directly to you yet.</p>
+          <p class="em-empty small text-muted mb-0">No tasks assigned directly to you yet.</p>
           {% endfor %}
         </div>
       </div>
