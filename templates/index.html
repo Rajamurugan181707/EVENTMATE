@@ -8,14 +8,14 @@
 <section class="em-hero p-4 p-lg-5 mb-4">
   <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
     <div class="col-lg-7">
-      <span class="badge bg-white bg-opacity-25 text-white px-3 py-2 rounded-pill mb-3">
-        <i class="bi bi-stars me-1"></i> Powered by Srinivasa Ramanujan's Integer Partition Function p(n)
+      <span class="badge bg-white text-white px-3 py-2 rounded-pill mb-4">
+        after S. Ramanujan · p(n), 1918
       </span>
-      <h1 class="display-5 fw-800 mb-3" style="font-weight: 800; line-height: 1.12;">
-        Plan Smart. Divide Better.<br />Celebrate Together.
+      <h1 class="mb-4">
+        Plan smart.<br />Divide <em>better.</em><br />Celebrate together.
       </h1>
-      <p class="lead text-white-50 mb-4">
-        EVENTMATE transforms college event management with exact discrete mathematics — explore all mathematically valid ways to divide event budgets, volunteer teams, and task workloads using constrained integer partitions.
+      <p class="lead text-white-50 mb-4" style="max-width: 34rem;">
+        Every budget, volunteer squad and task list can be split in a fixed number of ways. EVENTMATE lists them for you, so you pick the split that works.
       </p>
       <div class="d-flex flex-wrap gap-2">
         {% if not current_user %}
@@ -159,10 +159,10 @@
   <div class="row g-3">
     {% for ev in upcoming_events %}
     <div class="col-md-6">
-      <div class="border rounded-3 p-3 h-100 d-flex flex-column">
+      <div class="em-event-tile p-3 h-100 d-flex flex-column">
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span class="badge badge-purple">{{ ev.category }}</span>
-          <span class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ ev.event_date }}</span>
+          <span class="em-event-date"><i class="bi bi-calendar3 me-1"></i>{{ ev.event_date }}</span>
         </div>
         <h6 class="fw-bold mb-1">{{ ev.title }}</h6>
         <p class="small text-muted mb-3 flex-grow-1">{{ ev.description[:125] }}{% if ev.description|length > 125 %}...{% endif %}</p>
