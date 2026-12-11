@@ -1,19 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <!-- EVENTMATE mark: an "E" drawn as a Ferrers dot diagram; the saffron dot is the one you "add" to make a partition -->
-  <rect x="2" y="2" width="124" height="124" rx="30" fill="#1B1712"/>
-  <g fill="#F4EBDD">
-    <rect x="27" y="17" width="14" height="14" rx="4"/>
-    <rect x="47" y="17" width="14" height="14" rx="4"/>
-    <rect x="67" y="17" width="14" height="14" rx="4"/>
-    <rect x="87" y="17" width="14" height="14" rx="4"/>
-    <rect x="27" y="37" width="14" height="14" rx="4"/>
-    <rect x="27" y="57" width="14" height="14" rx="4"/>
-    <rect x="47" y="57" width="14" height="14" rx="4"/>
-    <rect x="27" y="77" width="14" height="14" rx="4"/>
-    <rect x="27" y="97" width="14" height="14" rx="4"/>
-    <rect x="47" y="97" width="14" height="14" rx="4"/>
-    <rect x="67" y="97" width="14" height="14" rx="4"/>
-    <rect x="87" y="97" width="14" height="14" rx="4"/>
-  </g>
-  <circle cx="74" cy="64" r="8" fill="#FF5A1F"/>
+  <!-- EVENTMATE mark v2: the partition 4+2+3 drawn as bars forming an "E"; the lime spark is the event -->
+  <rect width="128" height="128" rx="32" fill="#0F1115"/>
+  <rect x="26" y="24" width="76" height="20" rx="10" fill="#F3F1EA"/>
+  <rect x="26" y="54" width="42" height="20" rx="10" fill="#F3F1EA"/>
+  <rect x="26" y="84" width="60" height="20" rx="10" fill="#F3F1EA"/>
+  <circle cx="90" cy="64" r="10" fill="#C6F432"/>
 </svg>

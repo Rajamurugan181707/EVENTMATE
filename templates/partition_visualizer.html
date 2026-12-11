@@ -41,7 +41,7 @@
   <div class="col-6 col-md-3">
     <div class="em-kpi-card">
       <div class="em-kpi-label">Exact Count p(n)</div>
-      <div id="vizKpiPn" class="em-kpi-value font-mono-math" style="color:#7c3aed;">{{ "{:,}".format(analysis.p_n) }}</div>
+      <div id="vizKpiPn" class="em-kpi-value font-mono-math" style="color:#FF4D2E;">{{ "{:,}".format(analysis.p_n) }}</div>
     </div>
   </div>
   <div class="col-6 col-md-3">
@@ -198,7 +198,7 @@ function renderAnalysisUI(data) {
     {
       label: `Partitions of ${data.n} with k parts`,
       data: data.parts_distribution_values,
-      backgroundColor: "#7C3AED",
+      backgroundColor: "#FF4D2E",
       borderRadius: 6,
     }
   ]);
