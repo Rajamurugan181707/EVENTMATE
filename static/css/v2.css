@@ -286,3 +286,15 @@ footer { border-top: 1px solid var(--em-border) !important; }
 .list-group-item-action:hover { background: rgba(198,244,50,.12); }
 .text-primary { color: var(--coral-text) !important; }
 [data-theme="dark"] .text-primary { color: var(--lime) !important; }
+
+/* ---------- Cursor light on every page ----------
+   body::before sits behind the opaque cards, so inner pages never showed it.
+   This one floats above content (clicks pass through); motion.js sets --mx/--my. */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1070;
+  background: radial-gradient(240px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.22), rgba(198,244,50,.06) 45%, transparent 70%);
+}
+[data-theme="dark"] body::after {
+  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.16), transparent 70%);
+}
+@media (hover: none) { body::after { display: none; } }
