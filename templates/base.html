@@ -177,6 +177,14 @@
           {% endif %}
         {% endwith %}
 
+        {% if request.endpoint != 'index' %}
+        <section class="em-pagehead no-print">
+          <div class="em-pagehead-bars" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="em-eyebrow">eventmate / {{ (request.endpoint or '')|replace('_', ' ') }}</div>
+          <h1 class="em-pagehead-title">{{ self.page_heading() }}</h1>
+          <p class="em-pagehead-sub">{{ self.page_subheading() }}</p>
+        </section>
+        {% endif %}
         {% block content %}{% endblock %}
       </main>
 
