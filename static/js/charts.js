@@ -2,13 +2,13 @@
 
 window.EMCharts = (function () {
   const PALETTE = [
-    "#7C3AED",
+    "#FF4D2E",
     "#2563EB",
     "#10B981",
     "#F59E0B",
     "#EC4899",
     "#06B6D4",
-    "#8B5CF6",
+    "#0F1115",
     "#14B8A6",
     "#F97316",
     "#6366F1",
@@ -47,7 +47,7 @@ window.EMCharts = (function () {
     return instances[canvasId];
   }
 
-  function renderLineChart(canvasId, labels, data, label = "p(n)", color = "#7C3AED") {
+  function renderLineChart(canvasId, labels, data, label = "p(n)", color = "#FF4D2E") {
     const ctx = document.getElementById(canvasId);
     if (!ctx || typeof Chart === "undefined") return null;
     destroyIfExists(canvasId);
@@ -60,7 +60,7 @@ window.EMCharts = (function () {
             label,
             data,
             borderColor: color,
-            backgroundColor: "rgba(124, 58, 237, 0.14)",
+            backgroundColor: "rgba(255,77,46, 0.14)",
             borderWidth: 2.6,
             fill: true,
             tension: 0.32,

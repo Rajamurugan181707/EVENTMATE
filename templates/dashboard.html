@@ -45,10 +45,10 @@
     <div class="em-kpi-card d-flex align-items-center justify-content-between">
       <div>
         <div class="em-kpi-label">Active Volunteers</div>
-        <div class="em-kpi-value" style="color:#7c3aed;">{{ stats.active_volunteers }}</div>
+        <div class="em-kpi-value" style="color:#FF4D2E;">{{ stats.active_volunteers }}</div>
         <div class="small text-muted">Across event teams</div>
       </div>
-      <div class="em-kpi-icon" style="background:rgba(124,58,237,.12);color:#7c3aed;"><i class="bi bi-people-fill"></i></div>
+      <div class="em-kpi-icon" style="background:rgba(255,77,46,.12);color:#FF4D2E;"><i class="bi bi-people-fill"></i></div>
     </div>
   </div>
   <div class="col-6 col-md-3">
@@ -68,7 +68,7 @@
     <div class="em-kpi-card"><div class="em-kpi-label">Pending Tasks</div><div class="em-kpi-value text-danger">{{ stats.pending_tasks }}</div></div>
   </div>
   <div class="col-6 col-md-3">
-    <div class="em-kpi-card"><div class="em-kpi-label">Saved Partitions</div><div class="em-kpi-value" style="color:#7c3aed;">{{ stats.saved_partitions }}</div></div>
+    <div class="em-kpi-card"><div class="em-kpi-label">Saved Partitions</div><div class="em-kpi-value" style="color:#FF4D2E;">{{ stats.saved_partitions }}</div></div>
   </div>
   <div class="col-6 col-md-3">
     <div class="em-kpi-card"><div class="em-kpi-label">Pending Approvals</div><div class="em-kpi-value text-warning">{{ stats.pending_events }}</div></div>
@@ -91,7 +91,7 @@
   </div>
   <div class="col-lg-3">
     <div class="em-card p-4 h-100">
-      <h6 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-2" style="color:#7c3aed;"></i>Ramanujan p(1..20)</h6>
+      <h6 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow me-2" style="color:#FF4D2E;"></i>Ramanujan p(1..20)</h6>
       <div style="height: 260px;"><canvas id="dashPartitionGrowthChart"></canvas></div>
     </div>
   </div>
@@ -197,7 +197,7 @@
   <div class="col-6 col-md-3">
     <div class="em-kpi-card">
       <div class="em-kpi-label">Upcoming Events</div>
-      <div class="em-kpi-value" style="color:#7c3aed;">{{ events|length }}</div>
+      <div class="em-kpi-value" style="color:#FF4D2E;">{{ events|length }}</div>
     </div>
   </div>
 </div>
@@ -254,7 +254,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "dashBudgetChart",
     {{ stats.budget_event_labels | tojson }},
     [
-      { label: "Allocated (₹)", data: {{ stats.budget_allocated | tojson }}, backgroundColor: "#7C3AED", borderRadius: 6 },
+      { label: "Allocated (₹)", data: {{ stats.budget_allocated | tojson }}, backgroundColor: "#FF4D2E", borderRadius: 6 },
       { label: "Actual Spent (₹)", data: {{ stats.budget_spent | tojson }}, backgroundColor: "#10B981", borderRadius: 6 }
     ]
   );
