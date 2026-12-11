@@ -221,3 +221,16 @@ footer { border-top: 1px solid var(--em-border) !important; }
 @media (max-width: 575.98px) { .em-hero { border-radius: 20px; min-height: 0; } }
 .em-hero .em-engine #heroPartitionList { scrollbar-color: rgba(255,255,255,.25) transparent; scrollbar-width: thin; }
 .em-hero h1 { overflow-wrap: anywhere; }
+
+/* ---------- Polish: contrast + button states ---------- */
+:root { --coral-text: #c42d12; --bs-link-color-rgb: 196, 45, 18; } /* 5:1 on paper; #e63a1c was 3.7:1 */
+/* lime ring is 1.1:1 on paper, so light mode uses ink */
+:focus-visible { outline-color: var(--ink) !important; }
+[data-theme="dark"] :focus-visible { outline-color: var(--lime) !important; }
+.btn:focus-visible { box-shadow: 0 0 0 4px rgba(198,244,50,.6) !important; }
+.btn-danger { background: var(--coral-text); border-color: var(--coral-text); color: #fff; }
+.btn-danger:hover, .btn-danger:focus-visible { color: #fff !important; }
+.btn:disabled, .btn.disabled { opacity: .45; transform: none !important; }
+.btn:disabled::after, .btn.disabled::after { display: none; }
+.btn-lg { padding: .8rem 1.6rem; }
+.btn-sm { min-height: 36px; padding-inline: .95rem; }
