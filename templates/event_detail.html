@@ -14,6 +14,7 @@
         <span class="small text-muted">Organizer: <strong>{{ event.organizer_name }}</strong></span>
       </div>
       <h3 class="fw-bold mb-2">{{ event.title }}</h3>
+      <div class="em-countdown em-countdown-lg mb-3" data-at="{{ event.event_date }}T{{ event.start_time }}" data-end="{{ event.event_date }}T{{ event.end_time }}"></div>
       <p class="text-muted mb-3">{{ event.description }}</p>
       <div class="d-flex flex-wrap gap-3 small">
         <span><i class="bi bi-calendar3 text-primary me-1"></i><strong>{{ event.event_date }}</strong></span>
@@ -116,7 +117,7 @@
       <div class="small text-muted bg-light rounded-3 p-2">{{ budget.notes }}</div>
       {% endif %}
       {% else %}
-      <p class="small text-muted mb-0">No budget partition applied yet. Use the Smart Budget Partitioner to generate and save one.</p>
+      <p class="em-empty small text-muted mb-0">No budget partition applied yet. Use the Smart Budget Partitioner to generate and save one.</p>
       {% endif %}
     </div>
   </div>
@@ -144,7 +145,7 @@
         {% endfor %}
       </div>
       {% else %}
-      <p class="small text-muted mb-0">No volunteer groups partitioned yet.</p>
+      <p class="em-empty small text-muted mb-0">No volunteer groups partitioned yet.</p>
       {% endif %}
     </div>
   </div>
@@ -167,7 +168,7 @@
         </span>
       </div>
       {% else %}
-      <p class="small text-muted mb-0">No tasks created for this event yet.</p>
+      <p class="em-empty small text-muted mb-0">No tasks created for this event yet.</p>
       {% endfor %}
     </div>
   </div>
@@ -193,7 +194,7 @@
         </table>
       </div>
       {% else %}
-      <p class="small text-muted mb-0">No student registrations yet.</p>
+      <p class="em-empty small text-muted mb-0">No student registrations yet.</p>
       {% endif %}
     </div>
   </div>

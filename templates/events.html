@@ -59,6 +59,7 @@
       <p class="small text-muted mb-3 flex-grow-1">{{ ev.description[:130] }}{% if ev.description|length > 130 %}...{% endif %}</p>
 
       <div class="small mb-3">
+        <div class="em-countdown mb-2" data-at="{{ ev.event_date }}T{{ ev.start_time }}" data-end="{{ ev.event_date }}T{{ ev.end_time }}"></div>
         <div class="mb-1"><i class="bi bi-calendar3 text-primary me-2"></i>{{ ev.event_date }} ({{ ev.start_time }} – {{ ev.end_time }})</div>
         <div class="mb-1"><i class="bi bi-geo-alt text-primary me-2"></i>{{ ev.venue_name or 'TBA' }}</div>
         <div class="d-flex justify-content-between mt-2">
@@ -94,7 +95,7 @@
   </div>
   {% else %}
   <div class="col-12">
-    <div class="em-card p-5 text-center text-muted">
+    <div class="em-card em-empty p-5 text-center text-muted">
       <i class="bi bi-calendar-x fs-1 mb-2 d-block"></i>
       No college events match your current search filters.
     </div>
