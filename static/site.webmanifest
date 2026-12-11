@@ -4,8 +4,8 @@
   "description": "Plan Smart. Divide Better. Celebrate Together.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0F172A",
-  "theme_color": "#6D28D9",
+  "background_color": "#F4EBDD",
+  "theme_color": "#1B1712",
   "icons": [
     {
       "src": "/static/images/icon-192.png",
