@@ -509,3 +509,20 @@ textarea, select, .form-control, .form-select, [contenteditable="true"] {
 }
 [data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] [contenteditable="true"] { caret-color: var(--lime); }
 ::placeholder { opacity: .68; font-weight: 500; }
+
+/* ---------- Login / register portals: show-off typing ---------- */
+:is(form[action$="/login/student"], form[action$="/login/teacher"], form[action$="/register"]) .form-control:not(#_) {
+  font-family: 'Unbounded', 'Geist', sans-serif !important; font-weight: 500; font-size: .92rem; letter-spacing: -.035em;
+  padding: .95rem 1.15rem; border-radius: 18px; border: 1.5px solid var(--em-border); background-color: var(--em-surface);
+  color: var(--ink); caret-color: var(--coral-text);
+  transition: border-color .25s var(--ease), box-shadow .25s var(--ease), transform .3s var(--spring);
+}
+[data-theme="dark"] :is(form[action$="/login/student"], form[action$="/login/teacher"], form[action$="/register"]) .form-control:not(#_) { color: #fff; caret-color: var(--lime); }
+:is(form[action$="/login/student"], form[action$="/login/teacher"], form[action$="/register"]) .form-control:not(#_):focus {
+  border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 0 0 5px rgba(198,244,50,.5), 0 14px 26px -16px rgba(15,17,21,.5);
+}
+[data-theme="dark"] :is(form[action$="/login/student"], form[action$="/login/teacher"], form[action$="/register"]) .form-control:not(#_):focus { border-color: var(--lime); }
+:is(form[action$="/login/student"], form[action$="/login/teacher"], form[action$="/register"]) input[type="password"]:not(#_) { letter-spacing: .22em; }
+:is(form[action$="/login/student"], form[action$="/login/teacher"], form[action$="/register"]) .form-control:not(#_)::placeholder {
+  font-family: 'Geist', system-ui, sans-serif; font-weight: 400; font-size: .92rem; letter-spacing: 0; opacity: .6;
+}
