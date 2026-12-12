@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Create Account — EVENTMATE{% endblock %}
 {% block page_heading %}Create Account{% endblock %}
-{% block page_subheading %}Join EVENTMATE as a Student (Limited Access) or Teacher (Full Access){% endblock %}
+{% block page_subheading %}Join EVENTMATE as a Student (Limited Access){% endblock %}
 
 {% block content %}
 <div class="row justify-content-center py-2">
@@ -22,11 +22,9 @@
             <input type="email" name="email" value="{{ form.get('email','') }}" class="form-control" required />
           </div>
           <div class="col-md-6">
-            <label class="form-label fw-semibold small">Role *</label>
-            <select name="role" class="form-select">
-              <option value="student" {% if form.get('role') == 'student' %}selected{% endif %}>Student Portal (Limited Access)</option>
-              <option value="teacher" {% if form.get('role') == 'teacher' %}selected{% endif %}>Teacher Portal (Full Access)</option>
-            </select>
+            <label class="form-label fw-semibold small">Account Type</label>
+            <input type="text" class="form-control" value="Student Portal (Limited Access)" readonly />
+            <div class="form-text">Teacher access is granted by an existing teacher from the Admin panel.</div>
           </div>
           <div class="col-md-6">
             <label class="form-label fw-semibold small">Department</label>

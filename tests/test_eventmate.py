@@ -488,6 +488,64 @@ class TestEventMateWebApp(unittest.TestCase):
         self.assertIn("Show-Me-Student-42", page)
         self.assertNotIn("Student@123", page)
 
+    def test_self_signup_cannot_choose_teacher_role(self) -> None:
+        self.client.post(
+            "/register",
+            data={
+                "full_name": "Sneaky Student",
+                "email": "sneaky@eventmate.edu",
+                "password": "StrongPassword123",
+                "confirm_password": "StrongPassword123",
+                "role": "teacher",  # tampered form field must be ignored
+            },
+            follow_redirects=True,
+        )
+        with self.app.app_context():
+            from database.models import get_user_by_email
+
+            self.assertEqual(get_user_by_email("sneaky@eventmate.edu")["role"], "student")
+        self.assertIn(b"Access denied", self.client.get("/admin", follow_redirects=True).data)
+        self.assertNotIn(b'value="teacher"', self.client.get("/register").data)
+
+    def test_audit_log_records_approvals_role_changes_and_edits(self) -> None:
+        self.login_teacher()
+        with self.app.app_context():
+            from database.models import get_event_by_id, get_user_by_email
+
+            status_before = get_event_by_id(1)["status"]
+            student_id = get_user_by_email("student@eventmate.edu")["id"]
+
+        self.client.post("/events/1/status", data={"status": "rejected"})
+        self.client.post("/admin", data={"action": "update_user", "user_id": student_id, "role": "teacher"})
+        self.client.post("/profile", data={"action": "change_password", "current_password": "Teacher@123",
+                                          "new_password": "Teacher@456"})
+        self.client.post("/api/partition/budget", json={"total_budget": 5000, "unit_size": 500})  # preview only
+
+        with self.app.app_context():
+            from database.models import list_audit_logs
+
+            logs = {entry["action"]: entry for entry in list_audit_logs()}
+
+        approval = logs["change_event_status"]
+        self.assertEqual(approval["user_email"], "teacher@eventmate.edu")
+        self.assertEqual(approval["details"]["status_before"], status_before)
+        self.assertEqual(approval["details"]["fields"]["status"], "rejected")
+        self.assertEqual(approval["details"]["event_id"], 1)
+
+        role_change = logs["admin_panel"]
+        self.assertEqual(role_change["details"]["target_email"], "student@eventmate.edu")
+        self.assertEqual(role_change["details"]["role_before"], "student")
+        self.assertEqual(role_change["details"]["fields"]["role"], "teacher")
+
+        pw_change = logs["profile_page"]["details"]["fields"]
+        self.assertEqual(pw_change["current_password"], "[redacted]")
+        self.assertEqual(pw_change["new_password"], "[redacted]")
+        self.assertNotIn("api_partition_budget", logs)
+
+        admin_page = self.client.get("/admin").data.decode("utf-8")
+        self.assertIn("Audit Log", admin_page)
+        self.assertNotIn("Teacher@456", admin_page)
+
 
 if __name__ == "__main__":
     unittest.main()
