@@ -208,7 +208,7 @@ footer { border-top: 1px solid var(--em-border) !important; }
 .em-feature:hover .em-arrow { background: var(--lime); color: var(--ink); transform: rotate(-45deg); }
 
 /* ---------- Motion ---------- */
-.em-hero [data-enter] { animation: em-rise .9s var(--ease) both; animation-delay: var(--d, 0s); }
+.em-hero [data-enter] { animation: em-rise .9s var(--ease) backwards; animation-delay: var(--d, 0s); }
 .em-content > * { animation: em-rise .6s var(--ease) both; }
 
 @keyframes em-rise { from { opacity: 0; transform: translateY(24px); } }
