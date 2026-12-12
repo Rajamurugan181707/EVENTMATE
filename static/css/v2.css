@@ -289,14 +289,17 @@ footer { border-top: 1px solid var(--em-border) !important; }
 /* ---------- Cursor light on every page ----------
    body::before sits behind the opaque cards, so inner pages never showed it.
    This one floats above content (clicks pass through); motion.js sets --mx/--my. */
+/* a soft glow with a dot grid (a Ferrers diagram), both visible only around the pointer */
 body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1070;
-  background: radial-gradient(360px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.42), rgba(198,244,50,.18) 40%, transparent 70%);
+  --dot: rgba(120,160,10,.75);
+  background:
+    radial-gradient(circle, var(--dot) 1.4px, transparent 2px) 0 0 / 18px 18px,
+    radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.2), transparent 70%);
+  -webkit-mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent);
+  mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent);
 }
-[data-theme="dark"] body::after {
-  background: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.45), rgba(198,244,50,.16) 40%, transparent 70%);
-}
-[data-theme="dark"] body::after { mix-blend-mode: screen; }
+[data-theme="dark"] body::after { --dot: rgba(198,244,50,.7); mix-blend-mode: screen; }
 body:not([style*="--mx"])::after { opacity: 0; }
 @media (hover: none) { body::after { display: none; } }
 
