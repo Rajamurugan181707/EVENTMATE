@@ -35,17 +35,22 @@
   </form>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <div class="em-seg no-print" role="group" aria-label="Events view">
+    <button type="button" class="is-on" data-view="cards" aria-pressed="true"><i class="bi bi-grid-fill me-1"></i>Cards</button>
+    <button type="button" data-view="calendar" aria-pressed="false"><i class="bi bi-calendar3 me-1"></i>Calendar</button>
+  </div>
   <span class="small text-muted">Showing <strong>{{ events|length }}</strong> event(s)</span>
   {% if is_teacher %}
   <a href="{{ url_for('create_event') }}" class="btn btn-purple btn-sm"><i class="bi bi-plus-circle me-1"></i>Create New Event</a>
   {% endif %}
 </div>
 
-<div class="row g-3">
+<div class="row g-3" id="emEventGrid">
   {% for ev in events %}
-  <div class="col-md-6 col-xl-4">
+  <div class="col-md-6 col-xl-4" data-ev data-date="{{ ev.event_date }}" data-title="{{ ev.title }}" data-href="{{ url_for('event_detail', event_id=ev.id) }}" data-status="{{ ev.status }}">
     <div class="em-card em-card-hover p-4 h-100 d-flex flex-column">
+      <div class="em-cover" data-seed="{{ ev.id }}" data-cat="{{ ev.category }}" aria-hidden="true"></div>
       <div class="d-flex justify-content-between align-items-center mb-2">
         <span class="badge badge-purple">{{ ev.category }}</span>
         <span class="badge {% if ev.status=='approved' %}text-bg-success{% elif ev.status=='pending' %}text-bg-warning{% elif ev.status=='completed' %}text-bg-primary{% else %}text-bg-danger{% endif %}">
@@ -102,4 +107,5 @@
   </div>
   {% endfor %}
 </div>
+<div id="emCalendar" hidden></div>
 {% endblock %}

@@ -254,8 +254,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "dashBudgetChart",
     {{ stats.budget_event_labels | tojson }},
     [
-      { label: "Allocated (₹)", data: {{ stats.budget_allocated | tojson }}, backgroundColor: "#FF4D2E", borderRadius: 6 },
-      { label: "Actual Spent (₹)", data: {{ stats.budget_spent | tojson }}, backgroundColor: "#10B981", borderRadius: 6 }
+      { label: "Allocated (₹)", data: {{ stats.budget_allocated | tojson }}, backgroundColor: "#FF4D2E" },
+      { label: "Actual Spent (₹)", data: {{ stats.budget_spent | tojson }}, backgroundColor: "#13804F" }
     ]
   );
   EMCharts.renderDoughnutChart("dashCategoryChart", {{ stats.category_labels | tojson }}, {{ stats.category_counts | tojson }});

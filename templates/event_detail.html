@@ -6,6 +6,7 @@
 {% block content %}
 <!-- Header Summary Card -->
 <div class="em-card p-4 mb-4">
+  <div class="em-cover em-cover-lg" data-seed="{{ event.id }}" data-cat="{{ event.category }}" aria-hidden="true"></div>
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
     <div>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -79,6 +80,29 @@
   </div>
   <span class="small">Registered at {{ my_reg.registered_at }}</span>
 </div>
+
+<!-- Ticket pass -->
+<section class="em-ticket mb-4" id="emTicket"
+  data-code="{{ my_reg.confirmation_code }}" data-event="{{ event.title }}" data-date="{{ event.event_date }}"
+  data-time="{{ event.start_time }} – {{ event.end_time }}" data-venue="{{ event.venue_name or 'TBA' }}"
+  data-name="{{ current_user.full_name }}" data-url="{{ url_for('event_detail', event_id=event.id, _external=True) }}"
+  {% if 'Registration confirmed' in (get_flashed_messages()|join(' ')) %}data-confetti{% endif %}>
+  <div class="em-ticket-main">
+    <div class="em-eyebrow">Admit one &middot; eventmate</div>
+    <h3 class="em-ticket-title">{{ event.title }}</h3>
+    <dl class="em-ticket-meta">
+      <div><dt>Date</dt><dd>{{ event.event_date }}</dd></div>
+      <div><dt>Time</dt><dd>{{ event.start_time }} &ndash; {{ event.end_time }}</dd></div>
+      <div><dt>Venue</dt><dd>{{ event.venue_name or 'TBA' }}</dd></div>
+      <div><dt>Attendee</dt><dd>{{ current_user.full_name }}</dd></div>
+    </dl>
+  </div>
+  <div class="em-ticket-stub">
+    <div class="em-qr" id="emQr" role="img" aria-label="Ticket QR code"></div>
+    <div class="em-ticket-code">{{ my_reg.confirmation_code }}</div>
+    <button type="button" class="btn btn-light btn-sm no-print" id="emTicketDl"><i class="bi bi-download me-1"></i>Save ticket</button>
+  </div>
+</section>
 {% endif %}
 
 <!-- Event Modules Grid -->
@@ -200,4 +224,8 @@
   </div>
   {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 {% endblock %}

@@ -341,32 +341,162 @@ body::after {
 .em-empty-row { color: var(--em-muted) !important; font-style: normal; }
 .em-empty-row::before { content: "∅  "; font-family: 'Geist Mono', monospace; color: var(--coral-text); }
 
-/* ---------- Page transitions: circle reveal from the click, old page sinks back ---------- */
-@view-transition { navigation: auto; }
-.em-sidebar { view-transition-name: em-sidebar; }
-.em-topbar { view-transition-name: em-topbar; }
-.em-pagehead { view-transition-name: em-pagehead; }
-.em-pagehead-title { view-transition-name: em-pagetitle; }
-::view-transition-group(em-sidebar), ::view-transition-group(em-topbar) { animation: none; z-index: 3; }
-::view-transition-old(em-sidebar), ::view-transition-new(em-sidebar),
-::view-transition-old(em-topbar), ::view-transition-new(em-topbar) { animation: none; mix-blend-mode: normal; }
-::view-transition-group(em-pagehead), ::view-transition-group(em-pagetitle) { animation-duration: .7s; animation-timing-function: var(--ease); z-index: 2; }
-::view-transition-old(root) { animation: em-vt-sink .7s var(--ease) both; }
-::view-transition-new(root) { animation: em-vt-reveal .8s cubic-bezier(.7,0,.2,1) both; }
-/* the lime ring that rides the edge of the reveal */
-::view-transition-image-pair(root) { isolation: auto; }
-html::view-transition { background: var(--ink); }
-@keyframes em-vt-sink { to { transform: scale(.92); filter: blur(6px) brightness(.55); opacity: .6; border-radius: 28px; } }
-@keyframes em-vt-reveal {
-  from { clip-path: circle(0 at var(--vx, 50%) var(--vy, 40%)); filter: drop-shadow(0 0 0 var(--lime)); }
-  60%  { filter: drop-shadow(0 0 22px rgba(198,244,50,.7)); }
-  to   { clip-path: circle(150vmax at var(--vx, 50%) var(--vy, 40%)); filter: drop-shadow(0 0 0 transparent); }
-}
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-}
 /* phones: the header band already shows the title, so free the top bar for its buttons */
 @media (max-width: 575.98px) {
   .em-topbar .fs-6 { display: none; }
   .em-pagehead { border-radius: 20px; }
 }
+
+/* =====================================================================
+   WOW LAYER: curtain transition, cover art, tilt, ring cursor, palette,
+   calendar, ticket, reveals
+   ===================================================================== */
+
+/* ---------- Page curtain ---------- */
+#emCurtain { position: fixed; inset: 0; z-index: 3000; pointer-events: none; visibility: hidden; display: grid; grid-template-rows: repeat(5, 1fr); overflow: hidden; }
+#emCurtain > i { display: block; margin-inline: -12%; width: 124%; background: var(--ink); transform: translateX(-112%) skewX(-14deg); will-change: transform; }
+#emCurtain > i:nth-child(2) { background: var(--lime); }
+#emCurtain > i:nth-child(4) { background: var(--coral); }
+#emCurtain > i:nth-child(even) { transform: translateX(112%) skewX(-14deg); }
+.em-curtain-mark { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; opacity: 0; }
+.em-curtain-mark b { font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: clamp(1.2rem, 4vw, 2rem); letter-spacing: -.04em; color: #fff; text-align: center; max-width: 80vw; }
+.em-curtain-mark .b { transform-box: fill-box; transform-origin: left center; }
+.em-curtain-mark .s { transform-box: fill-box; transform-origin: center; }
+
+/* leaving: strips sweep in, staggered, then the mark pops */
+html.em-curtain-go #emCurtain { visibility: visible; }
+html.em-curtain-go #emCurtain > i { animation: em-cin .5s cubic-bezier(.76,0,.24,1) both; animation-delay: calc(var(--n, 0) * 60ms); }
+html.em-curtain-go .em-curtain-mark { animation: em-mpop .4s var(--spring) .34s both; }
+html.em-curtain-go .em-curtain-mark .b { animation: em-bar .5s var(--ease) .38s both; }
+html.em-curtain-go .em-curtain-mark .s { animation: em-spark .7s var(--ease) .5s both; }
+/* arriving: page starts covered, strips exit the way they came */
+html.em-arrive #emCurtain { visibility: visible; }
+html.em-arrive #emCurtain > i { transform: translateX(0) skewX(-14deg); }
+html.em-arrive .em-curtain-mark { opacity: 1; }
+html.em-arrive.em-curtain-out #emCurtain > i { animation: em-cout .6s cubic-bezier(.76,0,.24,1) both; animation-delay: calc((4 - var(--n, 0)) * 60ms); }
+html.em-arrive.em-curtain-out #emCurtain > i:nth-child(even) { animation-name: em-cout-r; }
+html.em-arrive.em-curtain-out .em-curtain-mark { animation: em-mout .3s ease both; opacity: 1; }
+html.em-arrive .em-content > *, html.em-arrive .em-pagehead { animation-delay: .5s; }
+#emCurtain > i:nth-child(1) { --n: 0; } #emCurtain > i:nth-child(2) { --n: 1; } #emCurtain > i:nth-child(3) { --n: 2; }
+#emCurtain > i:nth-child(4) { --n: 3; } #emCurtain > i:nth-child(5) { --n: 4; }
+@keyframes em-cin { from { transform: translateX(-112%) skewX(-14deg); } to { transform: translateX(0) skewX(-14deg); } }
+#emCurtain > i:nth-child(even) { --dir: 1; }
+html.em-curtain-go #emCurtain > i:nth-child(even) { animation-name: em-cin-r; }
+@keyframes em-cin-r { from { transform: translateX(112%) skewX(-14deg); } to { transform: translateX(0) skewX(-14deg); } }
+@keyframes em-cout { to { transform: translateX(112%) skewX(-14deg); } }
+@keyframes em-cout-r { to { transform: translateX(-112%) skewX(-14deg); } }
+@keyframes em-mpop { from { opacity: 0; transform: scale(.7) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes em-mout { to { opacity: 0; transform: scale(1.12); } }
+@keyframes em-spark { 0% { transform: scale(1); } 40% { transform: scale(1.9); } 100% { transform: scale(1); } }
+
+/* ---------- Event cover art (motion.js draws the bars) ---------- */
+.em-cover { position: relative; height: 92px; margin: -1.5rem -1.5rem 1.1rem; border-radius: 20px 20px 0 0; overflow: hidden; background: var(--c1, var(--ink)); }
+.em-cover-lg { height: 140px; margin-bottom: 1.4rem; }
+.em-cover svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.em-cover rect.bar { transform-box: fill-box; transform-origin: left center; animation: em-bar .9s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.em-card-hover:hover .em-cover rect.bar { animation: em-wiggle .8s var(--ease); animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes em-wiggle { 40% { transform: scaleX(1.12); } }
+
+/* ---------- 3D tilt + ring cursor + scroll reveal ---------- */
+.em-card-hover, .em-event-tile { transform-style: preserve-3d; }
+.em-card-hover:hover, .em-event-tile:hover { transform: perspective(900px) translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.em-card-hover.is-tilting, .em-event-tile.is-tilting { transition: transform .08s linear, box-shadow .35s var(--ease), border-color .35s; }
+.em-ring {
+  position: fixed; left: 0; top: 0; z-index: 3500; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border: 2px solid #fff; border-radius: 50%; mix-blend-mode: difference; pointer-events: none;
+  transition: width .25s var(--spring), height .25s var(--spring), margin .25s var(--spring), background-color .2s, opacity .2s;
+  opacity: 0; will-change: transform;
+}
+.em-ring.on { opacity: .9; }
+.em-ring.hot { width: 64px; height: 64px; margin: -32px 0 0 -32px; background: rgba(255,255,255,.22); }
+@media (hover: none), (pointer: coarse) { .em-ring { display: none; } }
+.em-pre { opacity: 0; transform: translateY(34px) scale(.985); }
+.em-pre.em-in { opacity: 1; transform: none; transition: opacity .7s var(--ease), transform .8s var(--ease); transition-delay: var(--rd, 0s); }
+
+/* ---------- Segmented toggle + kbd ---------- */
+.em-seg { display: inline-flex; padding: 4px; gap: 2px; border: 1px solid var(--em-border); border-radius: 999px; background: var(--em-surface); }
+.em-seg button { border: 0; background: transparent; color: var(--em-muted); font-weight: 600; font-size: .85rem; padding: .4rem .95rem; border-radius: 999px; transition: background .25s var(--ease), color .25s; }
+.em-seg button.is-on { background: var(--ink); color: var(--lime); }
+[data-theme="dark"] .em-seg button.is-on { background: var(--lime); color: var(--ink); }
+.em-kbd { white-space: nowrap; font-family: 'Geist Mono', monospace; font-size: .66rem; font-weight: 700; padding: .12rem .4rem; border: 1px solid currentColor; border-radius: 6px; opacity: .65; background: transparent; color: inherit; }
+
+/* ---------- Command palette ---------- */
+.em-palette { position: fixed; inset: 0; z-index: 2500; display: grid; justify-items: center; align-content: start; padding: 14vh 1rem 1rem; background: rgba(8,9,12,.6); backdrop-filter: blur(8px); }
+.em-palette[hidden] { display: none; }
+.em-palette-box { width: min(620px, 100%); background: var(--em-surface); color: var(--em-text, var(--ink)); border: 1px solid var(--em-border); border-radius: 22px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.7); overflow: hidden; animation: em-pop .25s var(--ease); }
+.em-palette-input { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--em-border); }
+.em-palette-input input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 1.05rem; color: inherit; }
+.em-palette-input input:focus-visible { outline: 0 !important; }
+#emPaletteList { list-style: none; margin: 0; padding: .5rem; max-height: min(52vh, 420px); overflow: auto; }
+#emPaletteList li { display: flex; align-items: center; gap: .8rem; padding: .65rem .8rem; border-radius: 12px; cursor: pointer; }
+#emPaletteList li .em-pi { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--em-surface-alt); flex: none; }
+#emPaletteList li small { margin-left: auto; font-family: 'Geist Mono', monospace; color: var(--em-muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; }
+#emPaletteList li[aria-selected="true"] { background: var(--ink); color: #fff; }
+#emPaletteList li[aria-selected="true"] .em-pi { background: var(--lime); color: var(--ink); }
+#emPaletteList li[aria-selected="true"] small { color: var(--lime); }
+[data-theme="dark"] #emPaletteList li[aria-selected="true"] { background: var(--lime); color: var(--ink); }
+[data-theme="dark"] #emPaletteList li[aria-selected="true"] .em-pi { background: var(--ink); color: var(--lime); }
+[data-theme="dark"] #emPaletteList li[aria-selected="true"] small { color: var(--ink); }
+.em-palette-group { padding: .6rem .8rem .2rem; font-family: 'Geist Mono', monospace; font-size: .66rem; text-transform: uppercase; letter-spacing: .09em; color: var(--em-muted); }
+.em-palette-empty { padding: 1.6rem; text-align: center; color: var(--em-muted); }
+.em-palette-foot { display: flex; gap: 1.2rem; padding: .65rem 1.2rem; border-top: 1px solid var(--em-border); font-size: .76rem; color: var(--em-muted); }
+.em-palette-foot .em-kbd { margin-right: .2rem; }
+
+/* ---------- Calendar ---------- */
+.em-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.em-cal-head h2 { font-size: clamp(1.1rem, 2.4vw, 1.6rem); margin: 0; }
+.em-cal-nav { display: flex; gap: .4rem; }
+.em-cal-nav .btn { width: 40px; padding: 0; }
+.em-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--em-border); border-radius: 20px; overflow: hidden; background: var(--em-surface); }
+.em-cal-dow { padding: .6rem .4rem; text-align: center; font-family: 'Geist Mono', monospace; font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--em-muted); border-bottom: 1px solid var(--em-border); background: var(--em-surface-alt); }
+.em-cal-day { min-height: clamp(54px, 9vw, 104px); padding: .35rem; border-right: 1px solid var(--em-border); border-bottom: 1px solid var(--em-border); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.em-cal-day:nth-child(7n) { border-right: 0; }
+.em-cal-day.is-out { background: var(--em-surface-alt); opacity: .55; }
+.em-cal-day.is-today .em-cal-n { background: var(--lime); color: var(--ink); }
+.em-cal-n { align-self: flex-start; font-family: 'Geist Mono', monospace; font-size: .72rem; font-weight: 700; min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 999px; }
+.em-cal-chip { display: block; padding: .15rem .45rem; border-radius: 8px; background: var(--ink); color: var(--lime); font-size: .7rem; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .25s var(--spring), background .2s; }
+.em-cal-chip:hover { transform: scale(1.04); background: var(--lime); color: var(--ink); }
+.em-cal-chip.st-pending { background: var(--mustard); color: var(--ink); }
+.em-cal-chip.st-completed { background: var(--em-border); color: var(--em-muted); }
+[data-theme="dark"] .em-cal-chip { background: rgba(198,244,50,.14); }
+[data-theme="dark"] .em-cal-chip:hover { background: var(--lime); }
+.em-cal-agenda { margin-top: 1.2rem; display: grid; gap: .6rem; }
+.em-cal-agenda a { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; border: 1px solid var(--em-border); border-radius: 16px; background: var(--em-surface); color: inherit; text-decoration: none; transition: transform .3s var(--ease), border-color .3s; }
+.em-cal-agenda a:hover { transform: translateX(4px); border-color: var(--ink); }
+.em-cal-agenda .em-d { font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 1.3rem; min-width: 2.2rem; text-align: center; line-height: 1; }
+.em-cal-agenda .em-d small { display: block; font-family: 'Geist Mono', monospace; font-size: .6rem; font-weight: 600; color: var(--em-muted); letter-spacing: .08em; }
+@media (max-width: 575.98px) {
+  .em-cal-chip { height: 7px; padding: 0; font-size: 0; border-radius: 99px; }
+  .em-cal-day { padding: .25rem; min-height: 56px; }
+}
+
+/* ---------- Ticket pass ---------- */
+.em-ticket { display: grid; grid-template-columns: 1fr auto; background: var(--ink); color: #fff; border-radius: 26px; position: relative; overflow: hidden; box-shadow: var(--em-shadow); }
+.em-ticket::before, .em-ticket::after { content: ""; position: absolute; right: calc(var(--stub, 230px) - 14px); width: 28px; height: 28px; border-radius: 50%; background: var(--em-bg); z-index: 2; }
+.em-ticket::before { top: -14px; } .em-ticket::after { bottom: -14px; }
+.em-ticket-main { padding: clamp(1.2rem, 3vw, 2rem); position: relative; }
+.em-ticket-main::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 90% 0%, rgba(198,244,50,.18), transparent 55%); }
+.em-ticket .em-eyebrow { font-family: 'Geist Mono', monospace; font-size: .72rem; color: var(--lime); letter-spacing: .12em; text-transform: uppercase; margin-bottom: .5rem; }
+.em-ticket-title { font-size: clamp(1.2rem, 2.6vw, 1.9rem); letter-spacing: -.04em; margin: 0 0 1.1rem; color: #fff; }
+.em-ticket-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .9rem 1.4rem; margin: 0; }
+.em-ticket-meta dt { font-family: 'Geist Mono', monospace; font-size: .64rem; text-transform: uppercase; letter-spacing: .1em; color: #8d93a1; font-weight: 600; }
+.em-ticket-meta dd { margin: .1rem 0 0; font-weight: 600; }
+.em-ticket-stub { width: var(--stub, 230px); padding: 1.4rem 1.2rem; display: grid; justify-items: center; align-content: center; gap: .7rem; border-left: 2px dashed rgba(255,255,255,.22); background: rgba(255,255,255,.03); }
+.em-qr { width: 132px; height: 132px; padding: 8px; background: #fff; border-radius: 14px; }
+.em-qr svg { width: 100%; height: 100%; display: block; }
+.em-ticket-code { font-family: 'Geist Mono', monospace; font-weight: 700; letter-spacing: .12em; color: var(--lime); font-size: .9rem; }
+@media (max-width: 640px) {
+  .em-ticket { grid-template-columns: 1fr; }
+  .em-ticket::before, .em-ticket::after { display: none; }
+  .em-ticket-stub { width: auto; border-left: 0; border-top: 2px dashed rgba(255,255,255,.22); }
+}
+#emConfetti { position: fixed; inset: 0; z-index: 3200; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #emCurtain, .em-ring { display: none !important; }
+  .em-pre { opacity: 1; transform: none; }
+}
+
+/* if wow.js never runs, don't leave the arriving curtain stuck over the page */
+html.em-arrive #emCurtain { animation: em-failsafe 0s linear 3s forwards; }
+@keyframes em-failsafe { to { visibility: hidden; } }
