@@ -413,6 +413,14 @@ class TestEventMateWebApp(unittest.TestCase):
         finally:
             tmp_csrf.cleanup()
 
+    def test_command_palette_events_requires_login(self) -> None:
+        self.assertEqual(self.client.get("/api/palette").status_code, 302)
+        self.login_student()
+        resp = self.client.get("/api/palette")
+        self.assertEqual(resp.status_code, 200)
+        rows = resp.get_json()
+        self.assertTrue(rows and {"id", "title", "category", "date"} <= set(rows[0]))
+
 
 if __name__ == "__main__":
     unittest.main()

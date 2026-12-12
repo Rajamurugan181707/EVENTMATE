@@ -496,6 +496,16 @@ def create_app(config_object: Any = Config) -> Flask:
             )
         return redirect(url_for("event_detail", event_id=event_id))
 
+    @app.route("/api/palette")
+    @login_required
+    def palette_events() -> Any:
+        """Events for the Ctrl+K command palette (same visibility rules as /events)."""
+        rows = models.list_events(include_all=models.is_teacher_role(g.user["role"]))
+        return jsonify([
+            {"id": e["id"], "title": e["title"], "category": e["category"], "date": e["event_date"]}
+            for e in rows
+        ])
+
     @app.route("/events/<int:event_id>/status", methods=["POST"])
     @teacher_required
     def change_event_status(event_id: int) -> Any:
