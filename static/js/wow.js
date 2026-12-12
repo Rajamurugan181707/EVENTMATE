@@ -107,8 +107,14 @@
     const pal = $("#emPalette"), inp = $("#emPaletteInput"), list = $("#emPaletteList");
     if (pal) {
       let events = null, flat = [], sel = 0, opener = null;
+      // extra words people may type for a page, keyed by path (matched, never shown)
+      const ALIASES = { "/partition-calculator": "calculator calc constrained compare comparison", "/partition-visualizer": "visualizer visualiser ferrers diagram graph chart",
+        "/budget": "budget money cost expense spending finance", "/volunteers": "volunteer team squad group helpers", "/tasks": "task todo assignment work",
+        "/venues": "venue hall room location place", "/events": "event calendar schedule browse", "/dashboard": "home overview stats analytics",
+        "/ramanujan": "learn math maths history discover", "/notifications": "alerts inbox bell messages", "/profile": "account me profile",
+        "/events/create": "new add event create", "/admin": "admin users approvals manage", "/register": "sign up signup account" };
       const pages = () => $$(".em-sidebar .em-nav-link").map((a) => ({ kind: "Page", icon: (a.querySelector("i") || {}).className || "bi bi-arrow-right",
-        title: a.textContent.replace(/\s+/g, " ").trim().replace(/\bP\d$/, "").trim(), href: a.href }));
+        title: a.textContent.replace(/\s+/g, " ").trim().replace(/\bP\d$/, "").trim(), href: a.href, kw: ALIASES[new URL(a.href).pathname] || "" }));
       const actions = () => [{ kind: "Action", icon: "bi bi-moon-stars-fill", title: "Toggle dark mode", run: () => { const b = $("#themeToggleBtn"); if (b) b.click(); } }];
       const loadEvents = async () => {
         if (events) return; events = [];
@@ -120,7 +126,7 @@
       };
       const render = () => {
         const q = inp.value.trim().toLowerCase(), toks = q.split(/\s+/).filter(Boolean);
-        const match = (it) => toks.every((t) => (it.title + " " + it.kind + " " + (it.sub || "")).toLowerCase().includes(t));
+        const match = (it) => toks.every((t) => (it.title + " " + it.kind + " " + (it.sub || "") + " " + (it.kw || "")).toLowerCase().includes(t));
         const all = [...pages(), ...(events || []), ...actions()].filter(match)
           .sort((a, b) => (b.title.toLowerCase().startsWith(q) ? 1 : 0) - (a.title.toLowerCase().startsWith(q) ? 1 : 0));
         flat = []; list.textContent = "";
