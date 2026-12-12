@@ -17,8 +17,10 @@ Powers:
 
 from __future__ import annotations
 
+import math
+from collections import Counter
 from functools import lru_cache
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from algorithms.partition import (
     explain_partition,
@@ -188,6 +190,70 @@ def generate_constrained_partitions(
     }
 
 
+def parse_weighted_categories(categories: List[str]) -> Tuple[List[str], List[int]]:
+    """
+    Split entries like "Prizes:3" into a name and a priority weight (1-10).
+    Entries without ":weight" get weight 1.
+    """
+    names: List[str] = []
+    weights: List[int] = []
+    for raw in categories:
+        entry = raw.strip()
+        if not entry:
+            continue
+        name, sep, weight_text = entry.rpartition(":")
+        if not sep:
+            name, weight_text = entry, "1"
+        name = name.strip()
+        try:
+            weight = int(weight_text.strip())
+        except ValueError:
+            raise ValueError(f"Priority for '{entry}' must be a whole number, like Food:3.")
+        if not name:
+            raise ValueError(f"Category '{entry}' needs a name before the ':'.")
+        if not 1 <= weight <= 10:
+            raise ValueError(f"Priority for '{name}' must be between 1 and 10.")
+        names.append(name)
+        weights.append(weight)
+    return names, weights
+
+
+def count_bounded_compositions(n: int, k: int, low: int, high: int) -> int:
+    """
+    Count ORDERED ways to write n as k parts, each in [low, high].
+    Budget categories have names, so (4, 3, 3) and (3, 4, 3) are different plans:
+    this counts labelled plans, while p_C(n) counts their unordered shapes.
+    """
+    ways = [1] + [0] * n
+    for _ in range(k):
+        nxt = [0] * (n + 1)
+        for total, count in enumerate(ways):
+            if count:
+                for part in range(low, min(high, n - total) + 1):
+                    nxt[total + part] += count
+        ways = nxt
+    return ways[n]
+
+
+def partition_arrangements(partition: List[int]) -> int:
+    """Number of distinct orderings of a partition: k! / (m1! m2! ...)."""
+    result = math.factorial(len(partition))
+    for multiplicity in Counter(partition).values():
+        result //= math.factorial(multiplicity)
+    return result
+
+
+def priority_fit(amounts: List[int], weights: List[int]) -> float:
+    """
+    0-100 score for how closely each category's share matches its priority share
+    (100 minus the percentage of money that would have to move to match exactly).
+    """
+    total = sum(amounts)
+    weight_total = sum(weights)
+    misplaced = sum(abs(a / total - w / weight_total) for a, w in zip(amounts, weights)) / 2
+    return round((1.0 - misplaced) * 100.0, 1)
+
+
 def smart_budget_partitioner(
     total_budget: int,
     categories: List[str],
@@ -203,11 +269,16 @@ def smart_budget_partitioner(
         n = total_budget / unit_size
     Computes the unrestricted Ramanujan partition count p(n) and filters it
     to practical budget allocations matching the required categories and min/max bounds.
+
+    Categories may carry a priority weight ("Prizes:3"). Each partition's parts go
+    to categories largest-first in priority order (ties keep the typed order), which by
+    the rearrangement inequality is the arrangement that best follows the priorities.
+    Plans are ranked by how closely their shares match the priority shares.
     """
     if total_budget <= 0:
         raise ValueError("Total budget must be greater than zero.")
 
-    clean_categories = [c.strip() for c in categories if c.strip()]
+    clean_categories, weights = parse_weighted_categories(categories)
     num_categories = len(clean_categories)
     if num_categories < 2:
         raise ValueError("Please provide at least 2 expense categories.")
@@ -256,17 +327,28 @@ def smart_budget_partitioner(
             f"Maximum expense ₹{max_per_category:,} × {num_categories} categories cannot sum to ₹{total_budget:,}."
         )
 
+    # Rank from a wide pool, then return the best `limit`, so good plans are not cut off by enumeration order.
+    # shortcut: pool capped at 20000 shapes (covers every case at the auto unit, n <= 35); past that
+    # ranking_partial is set and the note asks for a larger unit. Upgrade to a search around the target split if needed.
     constrained = generate_constrained_partitions(
         n=n_units,
         min_part=min_units,
         max_part=max_units,
         num_parts=num_categories,
-        limit=limit,
+        limit=20000,
     )
+    ranking_partial = constrained["truncated"]
+    labelled_count = count_bounded_compositions(n_units, num_categories, min_units, max_units)
+
+    # Highest weight first; sorted() is stable, so equal weights keep the typed order.
+    priority_order = sorted(range(num_categories), key=lambda i: -weights[i])
 
     allocations = []
     for idx, part in enumerate(constrained["partitions"], start=1):
-        amounts = [u * unit_size for u in part]
+        units = [0] * num_categories
+        for slot, value in zip(priority_order, part):
+            units[slot] = value
+        amounts = [u * unit_size for u in units]
         metrics = partition_balance_metrics(amounts)
         category_breakdown = [
             {
@@ -275,7 +357,7 @@ def smart_budget_partitioner(
                 "amount": amt,
                 "percentage": pct,
             }
-            for cat, u, amt, pct in zip(clean_categories, part, amounts, metrics["percentages"])
+            for cat, u, amt, pct in zip(clean_categories, units, amounts, metrics["percentages"])
         ]
 
         if metrics["spread"] == 0:
@@ -286,6 +368,9 @@ def smart_budget_partitioner(
             tag = "Priority Focused"
         else:
             tag = "Top-Heavy"
+        fit = priority_fit(amounts, weights)
+        if len(set(weights)) > 1 and fit >= 95:
+            tag = "Matches Priorities"
 
         allocations.append(
             {
@@ -300,15 +385,19 @@ def smart_budget_partitioner(
                 "max_amount": metrics["max"],
                 "spread": metrics["spread"],
                 "balance_score": metrics["balance_score"],
+                "priority_fit": fit,
+                "arrangements": partition_arrangements(part),
                 "tag": tag,
                 "explanation": explain_partition(
-                    part, context="budget", unit_value=unit_size, labels=clean_categories
+                    units, context="budget", unit_value=unit_size, labels=clean_categories
                 ),
             }
         )
 
-    # Sort balanced practical plans first for easier organizer decision making, keeping original index reference
-    allocations_sorted = sorted(allocations, key=lambda x: (-x["balance_score"], x["spread"]))
+    # Best match to the organiser's priorities first; balance breaks ties.
+    allocations_sorted = sorted(
+        allocations, key=lambda x: (-x["priority_fit"], -x["balance_score"], x["spread"])
+    )[:limit]
     for rank, item in enumerate(allocations_sorted, start=1):
         item["rank"] = rank
 
@@ -317,6 +406,8 @@ def smart_budget_partitioner(
         "unit_size": unit_size,
         "n_units": n_units,
         "categories": clean_categories,
+        "priority_weights": weights,
+        "labelled_count": labelled_count,
         "num_categories": num_categories,
         "min_per_category": min_units * unit_size,
         "max_per_category": max_units * unit_size,
@@ -329,8 +420,18 @@ def smart_budget_partitioner(
             f"Ramanujan's unrestricted partition function yields p({n_units}) = {constrained['unrestricted_count']:,} "
             f"theoretical partitions, many of which are impractical (e.g., funding only 1 category or ₹{unit_size:,} slivers). "
             f"Applying {num_categories} categories with bounds [₹{min_units*unit_size:,}, ₹{max_units*unit_size:,}] "
-            f"isolates exactly {constrained['constrained_count']:,} mathematically valid, practical allocations."
+            f"isolates exactly {constrained['constrained_count']:,} practical partition shapes. "
+            f"Because categories have names, each shape can be arranged in several orders "
+            f"(k!/(m1!·m2!·…)), giving {labelled_count:,} distinct labelled plans in total. "
+            f"Each shape is shown in the order that best follows your priorities."
+            + (
+                f" Only the first {constrained['displayed_count']:,} shapes were ranked; "
+                f"use a larger unit step for a complete ranking."
+                if ranking_partial
+                else ""
+            )
         ),
+        "ranking_partial": ranking_partial,
         "allocations": allocations_sorted,
     }
 

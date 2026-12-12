@@ -125,6 +125,28 @@ class TestRamanujanMathematics(unittest.TestCase):
             self.assertEqual(sum(alloc["amounts"]), 5000)
             self.assertEqual(len(alloc["amounts"]), 5)
 
+    def test_budget_priorities_and_labelled_count(self) -> None:
+        # ₹10,000 in ₹1,000 units over 3 named categories: 8 shapes, C(9,2) = 36 labelled plans
+        res = smart_budget_partitioner(10000, ["Prizes", "Food", "Decor"], unit_size=1000)
+        self.assertEqual(res["constrained_count"], 8)
+        self.assertEqual(res["labelled_count"], 36)
+        self.assertEqual(sum(a["arrangements"] for a in res["allocations"]), 36)
+        self.assertFalse(res["ranking_partial"])
+
+        # A lower-listed category with a higher priority must be able to get the most money
+        res = smart_budget_partitioner(10000, ["Prizes:1", "Food:1", "Decor:3"], unit_size=1000)
+        self.assertEqual(res["categories"], ["Prizes", "Food", "Decor"])
+        self.assertEqual(res["priority_weights"], [1, 1, 3])
+        self.assertEqual(res["allocations"][0]["amounts"], [2000, 2000, 6000])
+        self.assertEqual(res["allocations"][0]["priority_fit"], 100.0)
+        fits = [a["priority_fit"] for a in res["allocations"]]
+        self.assertEqual(fits, sorted(fits, reverse=True))
+
+        with self.assertRaises(ValueError):
+            smart_budget_partitioner(10000, ["Prizes:high", "Food"], unit_size=1000)
+        with self.assertRaises(ValueError):
+            smart_budget_partitioner(10000, ["Prizes:0", "Food"], unit_size=1000)
+
     def test_volunteer_and_task_partitioners(self) -> None:
         v_res = volunteer_group_partitioner(8, min_group_size=2, max_group_size=5, min_groups=2, max_groups=4)
         self.assertEqual(v_res["unrestricted_count"], 22)
