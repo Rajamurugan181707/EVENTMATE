@@ -231,6 +231,16 @@ def _demo_password(role: str) -> str:
     return secrets.token_urlsafe(16)  # nobody knows it: set the env var to use the sample accounts
 
 
+def demo_logins_for_display() -> dict:
+    """Passwords to show on the login pages: the env value, or the dev default when FLASK_DEBUG is on. Never a guess."""
+    out = {}
+    for role, var in DEMO_ENV.items():
+        pw = os.environ.get(var) or (_DEV_DEFAULTS[role] if os.environ.get("FLASK_DEBUG", "").lower() == "true" else None)
+        if pw:
+            out[role] = pw
+    return out
+
+
 def sync_demo_passwords(db: sqlite3.Connection) -> None:
     """Apply the env passwords to the sample accounts already in the database (only those exact emails)."""
     for role, var in DEMO_ENV.items():

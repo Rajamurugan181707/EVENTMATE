@@ -50,7 +50,7 @@ from algorithms.partition import (
 )
 from config import Config
 from database import models
-from database.db import close_db, init_db
+from database.db import close_db, demo_logins_for_display, init_db
 
 EVENT_CATEGORIES = [
     "Symposium",
@@ -72,8 +72,8 @@ def create_app(config_object: Any = Config) -> Flask:
         if not debug_env:
             raise RuntimeError("EVENTMATE_SECRET_KEY is not set. Set it to a long random string before starting EVENTMATE.")
         app.config["SECRET_KEY"] = secrets.token_hex(32)  # dev only: logins reset on every restart
-    # the one-click demo credentials are shown on the login pages only in dev/test
-    app.config["DEMO_LOGINS"] = debug_env or bool(app.config.get("TESTING"))
+    # the one-click demo credentials on the login pages: dev/test, or when EVENTMATE_SHOW_DEMO_LOGINS=true
+    app.config["DEMO_LOGINS"] = debug_env or bool(app.config.get("TESTING")) or os.environ.get("EVENTMATE_SHOW_DEMO_LOGINS", "").lower() == "true"
 
     os.makedirs(app.config["REPORTS_DIR"], exist_ok=True)
     app.teardown_appcontext(close_db)
@@ -131,7 +131,7 @@ def create_app(config_object: Any = Config) -> Flask:
             "csrf_token": get_csrf_token(),
             "event_categories": EVENT_CATEGORIES,
             "current_year": datetime.now().year,
-            "show_demo_logins": app.config["DEMO_LOGINS"],
+            "demo_logins": demo_logins_for_display() if app.config["DEMO_LOGINS"] else {},
         }
 
     # ------------------------------------------------------------------
