@@ -47,16 +47,30 @@ pip install -r requirements.txt
 ```
 
 ### 2. Run the Application
-```bash
+The app signs login cookies with `EVENTMATE_SECRET_KEY` and **refuses to start without it**.
+
+Local development (PowerShell shown; the dev switch also fills in the demo logins below and a throwaway key):
+```powershell
+$env:FLASK_DEBUG = "true"
 python app.py
 ```
+Anywhere else (a server, Railway, Render), set these environment variables first:
+
+| Variable | What it is |
+| :--- | :--- |
+| `EVENTMATE_SECRET_KEY` | Required. A long random string, for example `python -c "import secrets;print(secrets.token_urlsafe(48))"` |
+| `EVENTMATE_TEACHER_PASSWORD` | Password for the sample teacher accounts (`teacher@eventmate.edu`, `faculty@eventmate.edu`) |
+| `EVENTMATE_STUDENT_PASSWORD` | Password for the sample student accounts (`student@eventmate.edu` and 7 more) |
+
 Open your browser and visit: **http://127.0.0.1:5000**
 
-### 3. Two Dedicated Login Portals (Pre-seeded on First Run)
-| Portal | URL | Access Level | Email | Password |
-| :--- | :--- | :--- | :--- | :--- |
-| **Teacher Login Portal** | `/login/teacher` | **Full Access** (Events, Budgets, Volunteers, Tasks, Venues, Control Center) | `teacher@eventmate.edu` | `Teacher@123` |
-| **Student Login Portal** | `/login/student` | **Limited Access** (Register for Events, Join Volunteers, My Tasks, Visualizer & Ramanujan Hub) | `student@eventmate.edu` | `Student@123` |
+### 3. Two Dedicated Login Portals (Sample accounts created on first run)
+| Portal | URL | Access Level | Sample email |
+| :--- | :--- | :--- | :--- |
+| **Teacher Login Portal** | `/login/teacher` | **Full Access** (Events, Budgets, Volunteers, Tasks, Venues, Control Center) | `teacher@eventmate.edu` |
+| **Student Login Portal** | `/login/student` | **Limited Access** (Register for Events, Join Volunteers, My Tasks, Visualizer & Ramanujan Hub) | `student@eventmate.edu` |
+
+Their passwords are the two environment variables above and are applied on every start. With `FLASK_DEBUG=true` and no variables set, the dev passwords `Teacher@123` / `Student@123` are used and shown on the login pages. They are never shown or used in production. If the variables are unset in production, the sample accounts get random passwords nobody knows.
 
 ### 4. Run Automated Tests
 ```bash

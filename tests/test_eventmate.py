@@ -36,6 +36,13 @@ from algorithms.partition import (
     partition_count_dp,
     partition_count_table,
 )
+# The sample accounts take their passwords from the environment; fix them for the whole suite.
+os.environ.setdefault("EVENTMATE_SECRET_KEY", "test-only-not-a-real-secret")  # importing `app` builds the module-level app
+os.environ.setdefault("EVENTMATE_TEACHER_PASSWORD", "Teacher@123")
+os.environ.setdefault("EVENTMATE_STUDENT_PASSWORD", "Student@123")
+
+from unittest import mock
+
 from app import create_app
 from config import TestConfig
 
@@ -420,6 +427,31 @@ class TestEventMateWebApp(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         rows = resp.get_json()
         self.assertTrue(rows and {"id", "title", "category", "date"} <= set(rows[0]))
+
+    def test_refuses_to_start_without_secret_key(self) -> None:
+        class NoKey(TestConfig):
+            SECRET_KEY = None
+
+        with mock.patch.dict(os.environ, {"FLASK_DEBUG": "false"}):
+            with self.assertRaises(RuntimeError):
+                create_app(NoKey)
+
+    def test_demo_panel_hidden_outside_dev_and_env_password_applies(self) -> None:
+        class Prod(TestConfig):
+            TESTING = False
+            DATABASE_PATH = self.db_file
+            REPORTS_DIR = os.path.join(self.tmp_dir.name, "reports")
+
+        with mock.patch.dict(os.environ, {"FLASK_DEBUG": "false", "EVENTMATE_TEACHER_PASSWORD": "New-Teacher-Pass-77"}):
+            app = create_app(Prod)  # existing sample DB gets the env password applied
+            client = app.test_client()
+            page = client.get("/login/teacher").get_data(as_text=True)
+            self.assertNotIn("Demo Teacher Credentials", page)
+            self.assertNotIn("Teacher@123", page)
+            ok = client.post("/login/teacher", data={"email": "teacher@eventmate.edu", "password": "New-Teacher-Pass-77", "csrf_token": ""}, follow_redirects=True)
+            self.assertIn(b"Teacher Dashboard", ok.data)
+            old = app.test_client().post("/login/teacher", data={"email": "teacher@eventmate.edu", "password": "Teacher@123"}, follow_redirects=True)
+            self.assertNotIn(b"Teacher Dashboard", old.data)
 
 
 if __name__ == "__main__":
