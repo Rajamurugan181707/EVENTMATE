@@ -11,7 +11,7 @@
     try { sessionStorage.removeItem("emCurtain"); } catch (e) {}
     if (still) root.classList.remove("em-arrive");
     else {
-      const go = () => setTimeout(() => root.classList.add("em-curtain-out"), 260);
+      const go = () => setTimeout(() => root.classList.add("em-curtain-out"), 120);
       document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", go) : go();
     }
   }
@@ -45,7 +45,7 @@
     const el = $("#emCurtainLabel"); if (el) el.textContent = label;
     root.classList.remove("em-arrive", "em-curtain-out");
     root.classList.add("em-curtain-go");
-    setTimeout(() => { location.href = u.href; }, 560);
+    setTimeout(() => { location.href = u.href; }, 380);
     setTimeout(() => root.classList.remove("em-curtain-go"), 5000); // safety if the navigation never happens
   });
 
@@ -159,7 +159,9 @@
       const btn = $("#emPaletteBtn"); if (btn) btn.addEventListener("click", open);
       pal.addEventListener("mousedown", (e) => { if (e.target === pal) close(); });
       inp.addEventListener("input", () => { sel = 0; render(); });
+      // capture phase so no other handler on the page can swallow the shortcut
       addEventListener("keydown", (e) => {
+        if (!e.key) return;
         const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) || e.target.isContentEditable;
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); pal.hidden ? open() : close(); return; }
         if (pal.hidden) { if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); open(); } return; }
@@ -168,7 +170,7 @@
         else if (e.key === "ArrowUp") { e.preventDefault(); if (flat.length) mark((sel - 1 + flat.length) % flat.length); }
         else if (e.key === "Enter") { e.preventDefault(); if (flat[sel]) run(flat[sel]); }
         else if (e.key === "Tab") e.preventDefault(); // keep focus inside the dialog
-      });
+      }, true);
     }
 
     /* ---------- Events page: cards / calendar toggle ---------- */
@@ -229,7 +231,7 @@
         $("#emQr").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
       }
       const roundRect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-      $("#emTicketDl").addEventListener("click", async () => {
+      const drawTicket = async () => {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         const W = 1200, H = 520, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
         g.fillStyle = "#0F1115"; roundRect(g, 0, 0, W, H, 44); g.fill();
@@ -251,7 +253,11 @@
         if (qr) { const n = qr.getModuleCount(), cs = Math.floor(190 / n), off = 955 + (190 - cs * n) / 2; g.fillStyle = "#0F1115";
           for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) g.fillRect(off + k * cs, 125 + (190 - cs * n) / 2 + r * cs, cs, cs); }
         g.fillStyle = "#C6F432"; g.font = "700 26px 'Geist Mono', monospace"; g.textAlign = "center"; g.fillText(tk.dataset.code, 1050, 380);
-        c.toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "eventmate-ticket-" + tk.dataset.code + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }, "image/png");
+        return c;
+      };
+      tk.drawTicket = drawTicket; // also lets tests render the picture without downloading
+      $("#emTicketDl").addEventListener("click", async () => {
+        (await drawTicket()).toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "eventmate-ticket-" + tk.dataset.code + ".png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }, "image/png");
       });
 
       if (tk.hasAttribute("data-confetti") && !still) {
