@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sqlite3
 from datetime import datetime, timedelta
 from typing import Optional
 
 from flask import current_app, g
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 SCHEMA_SQL = """
@@ -211,6 +212,38 @@ def close_db(e: Optional[BaseException] = None) -> None:
         db.close()
 
 
+# The sample accounts. Their passwords come from the environment, never from this file.
+DEMO_ENV = {"teacher": "EVENTMATE_TEACHER_PASSWORD", "student": "EVENTMATE_STUDENT_PASSWORD"}
+DEMO_EMAILS = {
+    "teacher": ("teacher@eventmate.edu", "faculty@eventmate.edu"),
+    "student": ("student@eventmate.edu", "vikram@eventmate.edu", "ananya@eventmate.edu", "rohan@eventmate.edu",
+                "divya@eventmate.edu", "karthik@eventmate.edu", "sneha@eventmate.edu", "nikhil@eventmate.edu"),
+}
+_DEV_DEFAULTS = {"teacher": "Teacher@123", "student": "Student@123"}
+
+
+def _demo_password(role: str) -> str:
+    pw = os.environ.get(DEMO_ENV[role])
+    if pw:
+        return pw
+    if os.environ.get("FLASK_DEBUG", "").lower() == "true":
+        return _DEV_DEFAULTS[role]  # local development only
+    return secrets.token_urlsafe(16)  # nobody knows it: set the env var to use the sample accounts
+
+
+def sync_demo_passwords(db: sqlite3.Connection) -> None:
+    """Apply the env passwords to the sample accounts already in the database (only those exact emails)."""
+    for role, var in DEMO_ENV.items():
+        pw = os.environ.get(var)
+        if not pw:
+            continue
+        for email in DEMO_EMAILS[role]:
+            row = db.execute("SELECT id, password_hash FROM Users WHERE email = ? AND role = ?", (email, role)).fetchone()
+            if row and not check_password_hash(row["password_hash"], pw):
+                db.execute("UPDATE Users SET password_hash = ? WHERE id = ?", (generate_password_hash(pw), row["id"]))
+    db.commit()
+
+
 def init_db(seed: bool = True) -> None:
     """Create tables and optionally populate sample data if empty."""
     db = get_db()
@@ -220,6 +253,7 @@ def init_db(seed: bool = True) -> None:
         existing = db.execute("SELECT COUNT(*) AS cnt FROM Users").fetchone()["cnt"]
         if existing == 0:
             seed_sample_data(db)
+        sync_demo_passwords(db)
 
 
 def seed_sample_data(db: sqlite3.Connection) -> None:
@@ -229,17 +263,18 @@ def seed_sample_data(db: sqlite3.Connection) -> None:
 
     # 1. Users (hashed passwords only - never plaintext)
     # Primary Teacher (Full Access) + Primary Student (Limited Access) + additional sample users
+    tpw, spw = generate_password_hash(_demo_password("teacher")), generate_password_hash(_demo_password("student"))
     users = [
-        ("Dr. Meenakshi Raman", "teacher@eventmate.edu", generate_password_hash("Teacher@123"), "teacher", "Mathematics & Event Coordination", "9840011001"),
-        ("Prof. Arjun Karthik", "faculty@eventmate.edu", generate_password_hash("Teacher@123"), "teacher", "Computer Science", "9840011002"),
-        ("Priya Dharshini", "student@eventmate.edu", generate_password_hash("Student@123"), "student", "Data Science", "9840011003"),
-        ("Vikram Subramanian", "vikram@eventmate.edu", generate_password_hash("Student@123"), "student", "Electronics & Comm", "9840011004"),
-        ("Ananya Krishnan", "ananya@eventmate.edu", generate_password_hash("Student@123"), "student", "Computer Science", "9840011005"),
-        ("Rohan Venkatesh", "rohan@eventmate.edu", generate_password_hash("Student@123"), "student", "Information Technology", "9840011006"),
-        ("Divya Natarajan", "divya@eventmate.edu", generate_password_hash("Student@123"), "student", "Mathematics", "9840011007"),
-        ("Karthik Sundar", "karthik@eventmate.edu", generate_password_hash("Student@123"), "student", "Mechanical Engg", "9840011008"),
-        ("Sneha Balaji", "sneha@eventmate.edu", generate_password_hash("Student@123"), "student", "AI & Machine Learning", "9840011009"),
-        ("Nikhil Prakash", "nikhil@eventmate.edu", generate_password_hash("Student@123"), "student", "Computer Science", "9840011010"),
+        ("Dr. Meenakshi Raman", "teacher@eventmate.edu", tpw, "teacher", "Mathematics & Event Coordination", "9840011001"),
+        ("Prof. Arjun Karthik", "faculty@eventmate.edu", tpw, "teacher", "Computer Science", "9840011002"),
+        ("Priya Dharshini", "student@eventmate.edu", spw, "student", "Data Science", "9840011003"),
+        ("Vikram Subramanian", "vikram@eventmate.edu", spw, "student", "Electronics & Comm", "9840011004"),
+        ("Ananya Krishnan", "ananya@eventmate.edu", spw, "student", "Computer Science", "9840011005"),
+        ("Rohan Venkatesh", "rohan@eventmate.edu", spw, "student", "Information Technology", "9840011006"),
+        ("Divya Natarajan", "divya@eventmate.edu", spw, "student", "Mathematics", "9840011007"),
+        ("Karthik Sundar", "karthik@eventmate.edu", spw, "student", "Mechanical Engg", "9840011008"),
+        ("Sneha Balaji", "sneha@eventmate.edu", spw, "student", "AI & Machine Learning", "9840011009"),
+        ("Nikhil Prakash", "nikhil@eventmate.edu", spw, "student", "Computer Science", "9840011010"),
     ]
     db.executemany(
         """INSERT INTO Users (full_name, email, password_hash, role, department, phone)

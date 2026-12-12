@@ -10,7 +10,7 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
 class Config:
-    SECRET_KEY = os.environ.get("EVENTMATE_SECRET_KEY", "eventmate-ramanujan-1729-partition-secret-key")
+    SECRET_KEY = os.environ.get("EVENTMATE_SECRET_KEY")  # required; create_app refuses to start without it
     DATABASE_PATH = os.environ.get(
         "EVENTMATE_DB_PATH",
         os.path.join(BASE_DIR, "database", "eventmate.db"),
@@ -26,5 +26,6 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
+    SECRET_KEY = "test-only-not-a-real-secret"
     DATABASE_PATH = ":memory:"
     WTF_CSRF_ENABLED = False

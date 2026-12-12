@@ -67,6 +67,14 @@ def create_app(config_object: Any = Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_object)
 
+    debug_env = os.environ.get("FLASK_DEBUG", "").lower() == "true"
+    if not app.config.get("SECRET_KEY"):
+        if not debug_env:
+            raise RuntimeError("EVENTMATE_SECRET_KEY is not set. Set it to a long random string before starting EVENTMATE.")
+        app.config["SECRET_KEY"] = secrets.token_hex(32)  # dev only: logins reset on every restart
+    # the one-click demo credentials are shown on the login pages only in dev/test
+    app.config["DEMO_LOGINS"] = debug_env or bool(app.config.get("TESTING"))
+
     os.makedirs(app.config["REPORTS_DIR"], exist_ok=True)
     app.teardown_appcontext(close_db)
 
@@ -123,6 +131,7 @@ def create_app(config_object: Any = Config) -> Flask:
             "csrf_token": get_csrf_token(),
             "event_categories": EVENT_CATEGORIES,
             "current_year": datetime.now().year,
+            "show_demo_logins": app.config["DEMO_LOGINS"],
         }
 
     # ------------------------------------------------------------------
