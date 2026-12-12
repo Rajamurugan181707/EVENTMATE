@@ -183,6 +183,21 @@ CREATE TABLE IF NOT EXISTS SystemSettings (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS AuditLog (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    user_email TEXT NOT NULL,
+    user_role TEXT NOT NULL,
+    action TEXT NOT NULL,
+    method TEXT NOT NULL,
+    path TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    details TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_created ON AuditLog(created_at);
 CREATE INDEX IF NOT EXISTS idx_events_status ON Events(status);
 CREATE INDEX IF NOT EXISTS idx_events_date ON Events(event_date);
 CREATE INDEX IF NOT EXISTS idx_registrations_event ON Registrations(event_id);

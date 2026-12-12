@@ -120,6 +120,42 @@ def create_app(config_object: Any = Config) -> Flask:
                 flash("Security verification failed. Please submit the form again.", "danger")
                 return redirect(request.referrer or url_for("index"))
 
+    # ------------------------------------------------------------------
+    # AUDIT LOG: every state-changing request by a signed-in user is recorded
+    # ------------------------------------------------------------------
+
+    # POST endpoints that only compute previews or handle sign-in; they change no data.
+    AUDIT_SKIP = {
+        "login", "teacher_login", "student_login", "logout", "register",
+        "api_partition_analyze", "api_partition_constrained", "api_partition_budget",
+        "api_partition_volunteers", "api_partition_tasks", "api_partition_compare",
+    }
+    AUDIT_REDACT = ("password", "csrf", "token", "secret")
+
+    @app.after_request
+    def record_audit(response: Response) -> Response:
+        user = getattr(g, "user", None)
+        if (
+            user is None
+            or request.method not in ("POST", "PUT", "PATCH", "DELETE")
+            or request.endpoint in AUDIT_SKIP
+        ):
+            return response
+        submitted = request.get_json(silent=True) if request.is_json else request.form.to_dict()
+        if not isinstance(submitted, dict):
+            submitted = {}
+        fields = {
+            k: ("[redacted]" if any(word in k.lower() for word in AUDIT_REDACT) else str(v)[:500])
+            for k, v in submitted.items()
+        }
+        details: Dict[str, Any] = {"fields": fields, **(request.view_args or {})}
+        details.update(getattr(g, "audit_before", {}))
+        # shortcut: form pages redirect (302) on both success and validation errors, so status alone
+        # does not prove the change was saved; read it together with the fields and "before" values.
+        models.log_audit(user, request.endpoint or "unknown", request.method, request.path,
+                         response.status_code, details)
+        return response
+
     @app.context_processor
     def inject_globals() -> Dict[str, Any]:
         user = g.get("user")
@@ -218,7 +254,8 @@ def create_app(config_object: Any = Config) -> Flask:
             email = request.form.get("email", "").strip().lower()
             password = request.form.get("password", "")
             confirm_password = request.form.get("confirm_password", "")
-            role = request.form.get("role", "student").strip().lower()
+            # Self sign-up is always a student; teachers are promoted from the admin panel.
+            role = "student"
             department = request.form.get("department", "Computer Science").strip()
             phone = request.form.get("phone", "").strip()
 
@@ -231,8 +268,6 @@ def create_app(config_object: Any = Config) -> Flask:
                 errors.append("Password must be at least 6 characters long.")
             if password != confirm_password:
                 errors.append("Passwords do not match.")
-            if role not in ("student", "teacher"):
-                role = "student"
             if models.get_user_by_email(email):
                 errors.append("An account with this email already exists.")
 
@@ -245,19 +280,15 @@ def create_app(config_object: Any = Config) -> Flask:
             models.create_notification(
                 user_id,
                 "Welcome to EVENTMATE!",
-                (
-                    "Welcome to the Teacher Portal! You have full access to event management, budgets, volunteers, tasks, and Ramanujan partition tools."
-                    if role == "teacher"
-                    else "Welcome to the Student Portal! Browse upcoming events, register, join volunteer teams, and explore Ramanujan's Mathematics."
-                ),
+                "Welcome to the Student Portal! Browse upcoming events, register, join volunteer teams, and explore Ramanujan's Mathematics.",
                 "success",
             )
             session.clear()
             session.permanent = True
             session["user_id"] = user_id
-            session["portal"] = "teacher" if role == "teacher" else "student"
+            session["portal"] = "student"
             session["csrf_token"] = secrets.token_hex(24)
-            flash(f"Welcome, {full_name}! Your {role.title()} account has been created.", "success")
+            flash(f"Welcome, {full_name}! Your Student account has been created.", "success")
             return redirect(url_for("dashboard"))
 
         return render_template("register.html", form={})
@@ -521,6 +552,7 @@ def create_app(config_object: Any = Config) -> Flask:
         event = models.get_event_by_id(event_id)
         new_status = request.form.get("status", "")
         if event and new_status in ("approved", "rejected", "completed", "pending"):
+            g.audit_before = {"event_title": event["title"], "status_before": event["status"]}
             models.update_event_status(event_id, new_status)
             models.create_notification(
                 event["organizer_id"],
@@ -808,6 +840,13 @@ def create_app(config_object: Any = Config) -> Flask:
                 role = request.form.get("role")
                 is_active = request.form.get("is_active", type=int)
                 if uid and uid != g.user["id"]:
+                    target = models.get_user_by_id(uid)
+                    if target:
+                        g.audit_before = {
+                            "target_email": target["email"],
+                            "role_before": target["role"],
+                            "is_active_before": target["is_active"],
+                        }
                     models.update_user_role_or_status(
                         uid,
                         role if role in ("teacher", "student", "admin", "organizer") else None,
@@ -836,6 +875,7 @@ def create_app(config_object: Any = Config) -> Flask:
             stats=stats,
             partitions=partitions,
             settings=settings,
+            audit_logs=models.list_audit_logs(limit=100),
         )
 
     @app.route("/profile", methods=["GET", "POST"])

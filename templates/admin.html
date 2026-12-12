@@ -137,4 +137,31 @@
     </table>
   </div>
 </div>
+
+<!-- Audit Log -->
+<div class="em-card p-4 mt-4" id="audit-log">
+  <h6 class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-2"></i>Audit Log</h6>
+  <div class="small text-muted mb-3">Every approval and edit made by a signed-in user, newest first (last 100). Passwords are never stored.</div>
+  <div class="table-responsive">
+    <table class="table table-sm small align-middle mb-0">
+      <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Result</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for a in audit_logs %}
+        <tr>
+          <td class="font-mono-math text-nowrap">{{ a.created_at }}</td>
+          <td>{{ a.user_email }} <span class="badge text-bg-light border text-uppercase">{{ a.user_role }}</span></td>
+          <td><span class="font-mono-math">{{ a.action }}</span><div class="text-muted">{{ a.method }} {{ a.path }}</div></td>
+          <td><span class="badge {{ 'text-bg-success' if a.status_code < 400 else 'text-bg-danger' }}">{{ a.status_code }}</span></td>
+          <td class="font-mono-math" style="max-width:28rem; word-break:break-word;">
+            {% for k, v in a.details.items() if k != 'fields' %}<div><strong>{{ k }}:</strong> {{ v }}</div>{% endfor %}
+            {% for k, v in a.details.get('fields', {}).items() %}<div class="text-muted">{{ k }} = {{ v }}</div>{% endfor %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-muted">No changes recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}

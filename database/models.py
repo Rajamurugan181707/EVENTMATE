@@ -903,3 +903,33 @@ def update_system_settings(updates: Dict[str, str]) -> None:
             (k, str(v).strip()),
         )
     db.commit()
+
+
+# ----------------------------------------------------------------------
+# AUDIT LOG
+# ----------------------------------------------------------------------
+
+def log_audit(
+    user: Dict[str, Any],
+    action: str,
+    method: str,
+    path: str,
+    status_code: int,
+    details: Dict[str, Any],
+) -> None:
+    """Append one audit entry. Email and role are copied so the entry survives later user changes."""
+    db = get_db()
+    db.execute(
+        """INSERT INTO AuditLog (user_id, user_email, user_role, action, method, path, status_code, details)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (user["id"], user["email"], user["role"], action, method, path, status_code,
+         json.dumps(details, default=str, ensure_ascii=False)),
+    )
+    db.commit()
+
+
+def list_audit_logs(limit: int = 100) -> List[Dict[str, Any]]:
+    rows = get_db().execute(
+        "SELECT * FROM AuditLog ORDER BY id DESC LIMIT ?", (limit,)
+    ).fetchall()
+    return [{**dict(r), "details": json.loads(r["details"])} for r in rows]
