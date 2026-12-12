@@ -365,18 +365,18 @@ body::after {
 
 /* leaving: strips sweep in, staggered, then the mark pops */
 html.em-curtain-go #emCurtain { visibility: visible; }
-html.em-curtain-go #emCurtain > i { animation: em-cin .5s cubic-bezier(.76,0,.24,1) both; animation-delay: calc(var(--n, 0) * 60ms); }
-html.em-curtain-go .em-curtain-mark { animation: em-mpop .4s var(--spring) .34s both; }
-html.em-curtain-go .em-curtain-mark .b { animation: em-bar .5s var(--ease) .38s both; }
-html.em-curtain-go .em-curtain-mark .s { animation: em-spark .7s var(--ease) .5s both; }
+html.em-curtain-go #emCurtain > i { animation: em-cin .36s cubic-bezier(.76,0,.24,1) both; animation-delay: calc(var(--n, 0) * 35ms); }
+html.em-curtain-go .em-curtain-mark { animation: em-mpop .3s var(--spring) .22s both; }
+html.em-curtain-go .em-curtain-mark .b { animation: em-bar .4s var(--ease) .24s both; }
+html.em-curtain-go .em-curtain-mark .s { animation: em-spark .6s var(--ease) .3s both; }
 /* arriving: page starts covered, strips exit the way they came */
 html.em-arrive #emCurtain { visibility: visible; }
 html.em-arrive #emCurtain > i { transform: translateX(0) skewX(-14deg); }
 html.em-arrive .em-curtain-mark { opacity: 1; }
-html.em-arrive.em-curtain-out #emCurtain > i { animation: em-cout .6s cubic-bezier(.76,0,.24,1) both; animation-delay: calc((4 - var(--n, 0)) * 60ms); }
+html.em-arrive.em-curtain-out #emCurtain > i { animation: em-cout .42s cubic-bezier(.76,0,.24,1) both; animation-delay: calc((4 - var(--n, 0)) * 35ms); }
 html.em-arrive.em-curtain-out #emCurtain > i:nth-child(even) { animation-name: em-cout-r; }
 html.em-arrive.em-curtain-out .em-curtain-mark { animation: em-mout .3s ease both; opacity: 1; }
-html.em-arrive .em-content > *, html.em-arrive .em-pagehead { animation-delay: .5s; }
+html.em-arrive .em-content > *, html.em-arrive .em-pagehead { animation-delay: .3s; }
 #emCurtain > i:nth-child(1) { --n: 0; } #emCurtain > i:nth-child(2) { --n: 1; } #emCurtain > i:nth-child(3) { --n: 2; }
 #emCurtain > i:nth-child(4) { --n: 3; } #emCurtain > i:nth-child(5) { --n: 4; }
 @keyframes em-cin { from { transform: translateX(-112%) skewX(-14deg); } to { transform: translateX(0) skewX(-14deg); } }
@@ -466,7 +466,7 @@ html.em-curtain-go #emCurtain > i:nth-child(even) { animation-name: em-cin-r; }
 .em-cal-agenda .em-d { font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 1.3rem; min-width: 2.2rem; text-align: center; line-height: 1; }
 .em-cal-agenda .em-d small { display: block; font-family: 'Geist Mono', monospace; font-size: .6rem; font-weight: 600; color: var(--em-muted); letter-spacing: .08em; }
 @media (max-width: 575.98px) {
-  .em-cal-chip { height: 7px; padding: 0; font-size: 0; border-radius: 99px; }
+  .em-cal-chip { height: 10px; padding: 0; font-size: 0; border-radius: 99px; }
   .em-cal-day { padding: .25rem; min-height: 56px; }
 }
 
