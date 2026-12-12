@@ -453,6 +453,19 @@ class TestEventMateWebApp(unittest.TestCase):
             old = app.test_client().post("/login/teacher", data={"email": "teacher@eventmate.edu", "password": "Teacher@123"}, follow_redirects=True)
             self.assertNotIn(b"Teacher Dashboard", old.data)
 
+    def test_demo_panel_shows_current_env_password_when_switched_on(self) -> None:
+        class Prod(TestConfig):
+            TESTING = False
+            DATABASE_PATH = self.db_file
+            REPORTS_DIR = os.path.join(self.tmp_dir.name, "reports")
+
+        env = {"FLASK_DEBUG": "false", "EVENTMATE_SHOW_DEMO_LOGINS": "true", "EVENTMATE_STUDENT_PASSWORD": "Show-Me-Student-42"}
+        with mock.patch.dict(os.environ, env):
+            page = create_app(Prod).test_client().get("/login/student").get_data(as_text=True)
+        self.assertIn("Demo Student Credentials", page)
+        self.assertIn("Show-Me-Student-42", page)
+        self.assertNotIn("Student@123", page)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,15 +29,15 @@
         <button type="submit" class="btn btn-success w-100 py-2 fw-semibold rounded-3">Sign In to Student Portal</button>
       </form>
 
-      {% if show_demo_logins %}
+      {% if demo_logins.student %}
       <div class="mt-4 pt-3 border-top">
         <div class="small fw-bold text-muted text-uppercase mb-2">Demo Student Credentials</div>
         <div class="d-grid gap-2">
-          <button type="button" class="btn btn-sm btn-outline-success text-start" onclick="fillStudentDemo('student@eventmate.edu','Student@123')">
-            <strong>Priya Dharshini:</strong> student@eventmate.edu / Student@123
+          <button type="button" class="btn btn-sm btn-outline-success text-start" data-pw="{{ demo_logins.student }}" onclick="fillStudentDemo('student@eventmate.edu', this.dataset.pw)">
+            <strong>Priya Dharshini:</strong> student@eventmate.edu / {{ demo_logins.student }}
           </button>
-          <button type="button" class="btn btn-sm btn-outline-success text-start" onclick="fillStudentDemo('vikram@eventmate.edu','Student@123')">
-            <strong>Vikram Subramanian:</strong> vikram@eventmate.edu / Student@123
+          <button type="button" class="btn btn-sm btn-outline-success text-start" data-pw="{{ demo_logins.student }}" onclick="fillStudentDemo('vikram@eventmate.edu', this.dataset.pw)">
+            <strong>Vikram Subramanian:</strong> vikram@eventmate.edu / {{ demo_logins.student }}
           </button>
         </div>
       </div>
