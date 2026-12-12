@@ -7,6 +7,11 @@
     document.body.style.setProperty("--mx", e.clientX + "px");
     document.body.style.setProperty("--my", e.clientY + "px");
   }, { passive: true });
+  // switch the light off when the pointer leaves the window
+  document.documentElement.addEventListener("pointerleave", () => {
+    document.body.style.removeProperty("--mx");
+    document.body.style.removeProperty("--my");
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     // count-up on KPI values that are plain numbers
@@ -53,6 +58,15 @@
     });
 
     if (still) return;
+
+    // liquid glass logo leans toward the pointer
+    const logo = document.querySelector(".em-glass-logo");
+    if (logo) addEventListener("pointermove", (e) => {
+      const r = logo.getBoundingClientRect();
+      const lean = (d) => Math.max(-1, Math.min(1, d / 400)) * 22;
+      logo.style.setProperty("--ry", lean(e.clientX - r.left - r.width / 2) + "deg");
+      logo.style.setProperty("--rx", -lean(e.clientY - r.top - r.height / 2) + "deg");
+    }, { passive: true });
 
     // magnetic pull on large buttons
     document.querySelectorAll(".em-hero .btn, .em-magnetic").forEach((b) => {
