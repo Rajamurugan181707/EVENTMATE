@@ -291,10 +291,10 @@ footer { border-top: 1px solid var(--em-border) !important; }
    This one floats above content (clicks pass through); motion.js sets --mx/--my. */
 body::after {
   content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1070;
-  background: radial-gradient(240px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.22), rgba(198,244,50,.06) 45%, transparent 70%);
+  background: radial-gradient(360px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.42), rgba(198,244,50,.18) 40%, transparent 70%);
 }
 [data-theme="dark"] body::after {
-  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.16), transparent 70%);
+  background: radial-gradient(420px circle at var(--mx, -999px) var(--my, -999px), rgba(198,244,50,.45), rgba(198,244,50,.16) 40%, transparent 70%);
 }
 [data-theme="dark"] body::after { mix-blend-mode: screen; }
 body:not([style*="--mx"])::after { opacity: 0; }
