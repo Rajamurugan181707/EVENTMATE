@@ -500,3 +500,12 @@ html.em-curtain-go #emCurtain > i:nth-child(even) { animation-name: em-cin-r; }
 /* if wow.js never runs, don't leave the arriving curtain stuck over the page */
 html.em-arrive #emCurtain { animation: em-failsafe 0s linear 3s forwards; }
 @keyframes em-failsafe { to { visibility: hidden; } }
+
+/* ---------- Typed text: Geist Mono everywhere people type ---------- */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=submit]):not([type=button]):not([type=reset]),
+textarea, select, .form-control, .form-select, [contenteditable="true"] {
+  font-family: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace !important;
+  font-weight: 500; letter-spacing: -.015em; caret-color: var(--coral-text);
+}
+[data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] [contenteditable="true"] { caret-color: var(--lime); }
+::placeholder { opacity: .68; font-weight: 500; }
