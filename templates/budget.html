@@ -97,7 +97,7 @@
           <label class="form-label small fw-semibold">Expense Categories (comma-separated, determines # of parts k)</label>
           <input id="bpCategories" type="text" class="form-control"
                  value="{{ (budget_record.categories | join(', ')) if budget_record and budget_record.categories else 'Food, Decoration, Certificates, Transportation, Miscellaneous' }}" />
-          <div class="form-text">Order categories from highest priority to lowest priority.</div>
+          <div class="form-text">Add a priority from 1 to 10 after a colon, e.g. <code>Prizes:3, Food:2, Decoration:1</code>. Plans are ranked by how closely they follow these priorities; equal priorities give the more evenly split plans first.</div>
         </div>
       </div>
 
@@ -118,6 +118,10 @@
         <div class="d-flex justify-content-between mb-2">
           <span>Constrained Practical Plans p<sub>C</sub>(n):</span>
           <strong id="bpConstrainedDisplay" class="font-mono-math text-success"></strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Labelled Plans (named categories):</span>
+          <strong id="bpLabelledDisplay" class="font-mono-math"></strong>
         </div>
         <p id="bpMathNote" class="mb-0 text-muted"></p>
       </div>
@@ -257,6 +261,7 @@ async function runBudgetPartitioner() {
     document.getElementById("bpUnitsDisplay").textContent = `n = ${res.n_units} (₹${res.unit_size.toLocaleString("en-IN")}/unit)`;
     document.getElementById("bpUnrestrictedDisplay").textContent = `p(${res.n_units}) = ${res.unrestricted_count.toLocaleString()}`;
     document.getElementById("bpConstrainedDisplay").textContent = `${res.constrained_count.toLocaleString()} (${res.reduction_percentage}% filtered)`;
+    document.getElementById("bpLabelledDisplay").textContent = res.labelled_count.toLocaleString();
     document.getElementById("bpMathNote").textContent = res.mathematical_note;
 
     const listEl = document.getElementById("bpAllocationsList");
@@ -274,6 +279,7 @@ async function runBudgetPartitioner() {
             <span class="font-mono-math fw-bold small">${alloc.unit_expression}</span>
           </div>
           <div class="d-flex align-items-center gap-2">
+            <span class="badge text-bg-light border" title="How closely each category's share matches its priority">Priority fit: ${alloc.priority_fit}%</span>
             <span class="badge text-bg-light border">Balance: ${alloc.balance_score}%</span>
             ${CAN_SAVE_BUDGET && ACTIVE_EVENT_ID ? `<button class="btn btn-sm btn-success rounded-3" onclick="saveBudgetAllocation(${idx})"><i class="bi bi-check2-circle me-1"></i>Save to Event</button>` : ""}
           </div>
