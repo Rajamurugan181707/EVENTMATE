@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+from urllib.parse import urlsplit
 import secrets
 from datetime import datetime
 from functools import wraps
@@ -61,6 +62,12 @@ EVENT_CATEGORIES = [
     "Sports Event",
     "Department Function",
 ]
+
+
+def back(fallback: str) -> str:
+    """The page the visitor came from, only if it is on this site."""
+    ref = urlsplit(request.referrer or "")
+    return request.referrer if ref.scheme in ("http", "https") and ref.netloc == request.host else fallback
 
 
 def create_app(config_object: Any = Config) -> Flask:
@@ -118,7 +125,7 @@ def create_app(config_object: Any = Config) -> Flask:
                 if request.path.startswith("/api/"):
                     abort(400, description="Invalid or missing CSRF token.")
                 flash("Security verification failed. Please submit the form again.", "danger")
-                return redirect(request.referrer or url_for("index"))
+                return redirect(back(url_for("index")))
 
     # ------------------------------------------------------------------
     # AUDIT LOG: every state-changing request by a signed-in user is recorded
@@ -262,7 +269,7 @@ def create_app(config_object: Any = Config) -> Flask:
             errors = []
             if len(full_name) < 2:
                 errors.append("Full name must be at least 2 characters.")
-            if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            if len(email) > 254 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
                 errors.append("Please enter a valid email address.")
             if len(password) < 6:
                 errors.append("Password must be at least 6 characters long.")
@@ -562,7 +569,7 @@ def create_app(config_object: Any = Config) -> Flask:
                 "success" if new_status == "approved" else "info",
             )
             flash(f"Event '{event['title']}' marked as {new_status.title()}.", "success")
-        return redirect(request.referrer or url_for("admin_panel"))
+        return redirect(back(url_for("admin_panel")))
 
     # ------------------------------------------------------------------
     # PRIORITY 1: SMART BUDGET PARTITIONER & BUDGET MANAGEMENT (TEACHER FULL ACCESS ONLY)
@@ -712,7 +719,7 @@ def create_app(config_object: Any = Config) -> Flask:
                             return redirect(url_for("tasks_page"))
                     models.update_task_status(task_id, new_status)
                     flash("Task status updated.", "success")
-                return redirect(request.referrer or url_for("tasks_page"))
+                return redirect(back(url_for("tasks_page")))
 
         tasks = (
             models.list_tasks(event_id=selected_event_id, status=status_filter)
