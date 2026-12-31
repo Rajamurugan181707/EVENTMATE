@@ -345,7 +345,8 @@ def create_app(config_object: Any = Config) -> Flask:
             "success",
         )
         next_url = request.args.get("next")
-        if next_url and next_url.startswith("/"):
+        # Only a path on this site: "//host" and "/\\host" send the browser elsewhere, as do hidden control characters.
+        if next_url and re.fullmatch(r"/(?![/\\])[^\\\x00-\x1f]*", next_url):
             return redirect(next_url)
         return redirect(url_for("dashboard"))
 
