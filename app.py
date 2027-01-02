@@ -125,7 +125,7 @@ def create_app(config_object: Any = Config) -> Flask:
                 if request.path.startswith("/api/"):
                     abort(400, description="Invalid or missing CSRF token.")
                 flash("Security verification failed. Please submit the form again.", "danger")
-                return redirect(back(url_for("index")))
+                return redirect(url_for("index"))
 
     # ------------------------------------------------------------------
     # AUDIT LOG: every state-changing request by a signed-in user is recorded
@@ -269,7 +269,17 @@ def create_app(config_object: Any = Config) -> Flask:
             errors = []
             if len(full_name) < 2:
                 errors.append("Full name must be at least 2 characters.")
-            if len(email) > 254 or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            local, sep, domain = email.partition("@")
+            if (
+                len(email) > 254
+                or not sep
+                or not local
+                or "@" in domain
+                or any(ch.isspace() for ch in email)
+                or "." not in domain
+                or domain.startswith(".")
+                or domain.endswith(".")
+            ):
                 errors.append("Please enter a valid email address.")
             if len(password) < 6:
                 errors.append("Password must be at least 6 characters long.")
@@ -351,10 +361,19 @@ def create_app(config_object: Any = Config) -> Flask:
             f"Welcome, {user['full_name']}! Signed into the {portal_type.title()} Portal.",
             "success",
         )
-        next_url = request.args.get("next")
-        # Only a path on this site: "//host" and "/\\host" send the browser elsewhere, as do hidden control characters.
-        if next_url and re.fullmatch(r"/(?![/\\])[^\\\x00-\x1f]*", next_url):
-            return redirect(next_url)
+        next_url = request.args.get("next", "")
+        safe_targets = {
+            "/dashboard": "dashboard",
+            "/events": "events_list",
+            "/budget": "budget_page",
+            "/volunteers": "volunteers_page",
+            "/tasks": "tasks_page",
+            "/admin": "admin_panel",
+            "/profile": "profile",
+            "/notifications": "notifications_page",
+        }
+        if next_url in safe_targets:
+            return redirect(url_for(safe_targets[next_url]))
         return redirect(url_for("dashboard"))
 
     @app.route("/login/teacher", methods=["GET", "POST"])
@@ -569,7 +588,7 @@ def create_app(config_object: Any = Config) -> Flask:
                 "success" if new_status == "approved" else "info",
             )
             flash(f"Event '{event['title']}' marked as {new_status.title()}.", "success")
-        return redirect(back(url_for("admin_panel")))
+        return redirect(url_for("admin_panel"))
 
     # ------------------------------------------------------------------
     # PRIORITY 1: SMART BUDGET PARTITIONER & BUDGET MANAGEMENT (TEACHER FULL ACCESS ONLY)
@@ -719,7 +738,7 @@ def create_app(config_object: Any = Config) -> Flask:
                             return redirect(url_for("tasks_page"))
                     models.update_task_status(task_id, new_status)
                     flash("Task status updated.", "success")
-                return redirect(back(url_for("tasks_page")))
+                return redirect(url_for("tasks_page"))
 
         tasks = (
             models.list_tasks(event_id=selected_event_id, status=status_filter)
@@ -943,8 +962,8 @@ def create_app(config_object: Any = Config) -> Flask:
                 return jsonify({"error": "Please enter an integer n between 1 and 120."}), 400
             limit = int(data.get("limit", 150))
             return jsonify(analyze_integer_n(n, display_limit=min(limit, 250)))
-        except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid partition input parameters."}), 400
 
     @app.route("/api/partition/constrained", methods=["POST"])
     def api_partition_constrained() -> Any:
@@ -984,8 +1003,8 @@ def create_app(config_object: Any = Config) -> Flask:
                 )
             result["detailed_partitions"] = enriched
             return jsonify(result)
-        except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid partition input parameters."}), 400
 
     @app.route("/api/partition/budget", methods=["POST"])
     @teacher_required
@@ -1014,8 +1033,8 @@ def create_app(config_object: Any = Config) -> Flask:
                 unit_size=unit_size,
             )
             return jsonify(res)
-        except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid partition input parameters."}), 400
 
     @app.route("/api/partition/budget/save", methods=["POST"])
     @teacher_required
@@ -1061,8 +1080,8 @@ def create_app(config_object: Any = Config) -> Flask:
                 explanation=explanation,
             )
             return jsonify({"ok": True, "partition_id": pid, "message": "Budget partition saved & expense categories updated!"})
-        except (KeyError, ValueError, TypeError) as exc:
-            return jsonify({"error": f"Invalid budget save payload: {exc}"}), 400
+        except (KeyError, ValueError, TypeError):
+            return jsonify({"error": "Invalid budget save payload."}), 400
 
     @app.route("/api/partition/volunteers", methods=["POST"])
     @teacher_required
@@ -1083,8 +1102,8 @@ def create_app(config_object: Any = Config) -> Flask:
                 max_groups=max_groups,
             )
             return jsonify(res)
-        except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid partition input parameters."}), 400
 
     @app.route("/api/partition/volunteers/apply", methods=["POST"])
     @teacher_required
@@ -1120,8 +1139,8 @@ def create_app(config_object: Any = Config) -> Flask:
                     "message": f"Created {len(group_ids)} volunteer group(s) from partition {' + '.join(map(str, parts))} and assigned volunteers!",
                 }
             )
-        except (KeyError, ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (KeyError, ValueError, TypeError):
+            return jsonify({"error": "Invalid partition payload."}), 400
 
     @app.route("/api/partition/tasks", methods=["POST"])
     @teacher_required
@@ -1139,8 +1158,8 @@ def create_app(config_object: Any = Config) -> Flask:
                 max_tasks_per_team=max_t,
             )
             return jsonify(res)
-        except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid partition input parameters."}), 400
 
     @app.route("/api/partition/tasks/apply", methods=["POST"])
     @teacher_required
@@ -1173,8 +1192,8 @@ def create_app(config_object: Any = Config) -> Flask:
                     "message": f"Distributed {updated} task(s) across teams using partition {' + '.join(map(str, parts))}.",
                 }
             )
-        except (KeyError, ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (KeyError, ValueError, TypeError):
+            return jsonify({"error": "Invalid partition payload."}), 400
 
     @app.route("/api/partition/compare", methods=["POST"])
     def api_partition_compare() -> Any:
@@ -1186,8 +1205,8 @@ def create_app(config_object: Any = Config) -> Flask:
             names = data.get("names")
             result = compare_partitions(partitions, unit_value=unit_value, labels=labels, names=names)
             return jsonify(result)
-        except (ValueError, TypeError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError):
+            return jsonify({"error": "Invalid partition input parameters."}), 400
 
     # ------------------------------------------------------------------
     # DOWNLOADABLE REPORTS & PRINT SUMMARIES
@@ -1231,8 +1250,11 @@ def create_app(config_object: Any = Config) -> Flask:
 
         csv_data = output.getvalue()
         # Persist report copy into /reports/
-        report_filename = f"budget_report_event_{event_id}.csv"
-        report_path = os.path.join(app.config["REPORTS_DIR"], report_filename)
+        report_filename = f"budget_report_event_{int(event_id)}.csv"
+        reports_root = os.path.realpath(app.config["REPORTS_DIR"])
+        report_path = os.path.realpath(os.path.join(reports_root, report_filename))
+        if not report_path.startswith(reports_root + os.sep):
+            abort(400)
         with open(report_path, "w", encoding="utf-8", newline="") as f:
             f.write(csv_data)
 
@@ -1266,8 +1288,12 @@ def create_app(config_object: Any = Config) -> Flask:
             ])
 
         csv_data = output.getvalue()
-        filename = f"volunteers_report_{event_id or 'all'}.csv"
-        with open(os.path.join(app.config["REPORTS_DIR"], filename), "w", encoding="utf-8", newline="") as f:
+        filename = f"volunteers_report_{int(event_id) if event_id is not None else 'all'}.csv"
+        reports_root = os.path.realpath(app.config["REPORTS_DIR"])
+        report_path = os.path.realpath(os.path.join(reports_root, filename))
+        if not report_path.startswith(reports_root + os.sep):
+            abort(400)
+        with open(report_path, "w", encoding="utf-8", newline="") as f:
             f.write(csv_data)
 
         return Response(
